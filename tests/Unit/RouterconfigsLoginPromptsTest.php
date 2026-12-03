@@ -271,3 +271,32 @@ it('answers prompts already read at login once per connection', function () {
 
 	expect($shell->test_sent)->toBe(['2']);
 });
+
+it('recognizes an uptime line in the device version response after a backup', function () {
+	$boot = time() - 7200;
+	$shell = new class($boot) extends RouterconfigsTestPromptShell {
+		public function __construct(int $boot) {
+			parent::__construct('');
+			$this->deviceType['copytftp'] = 'copy';
+			$this->deviceType['version']  = 'show version';
+			$this->device = ['tftpserver' => '127.0.0.1', 'lastchange' => $boot];
+		}
+
+		public function EnsureEnabled() {
+			return true;
+		}
+
+		public function prompt() {
+			return LinePrompt::Enabled;
+		}
+
+		public function DoCommand($cmd, &$response, $pass = null) {
+			$response = $cmd === 'show version' ? "Model 1\nrouter uptime is 2 hours\n" : 'OK';
+			return 0;
+		}
+	};
+
+	expect($shell->Download('config.txt', sys_get_temp_dir()))->toBeTrue()
+		->and($shell->lastuser)->toBe('-- Reboot --')
+		->and(abs($shell->lastchange - $boot))->toBeLessThan(5);
+});
