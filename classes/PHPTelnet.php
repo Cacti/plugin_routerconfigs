@@ -277,27 +277,17 @@ class PHPTelnet extends PHPShellConnection implements ShellTelnet {
 	 */
 	function ConnectError($num) {
 		$this->error = $num;
-
-		switch ($num) {
-			case 1:
-				return 'ERROR: Unable to open telnet network connection';
-			case 2:
-				return 'ERROR: Unknown host';
-			case 3:
-				return 'ERROR: TELNET login failed';
-			case 4:
-				return 'ERROR: Connect failed: Your servers PHP version is too low for PHP Telnet';
-			case 5:
-				return 'ERROR: Bad download of config';
-			case 6:
-				return 'ERROR: TELNET access not Permitted';
-			case 7:
-				return 'ERROR: TELNET no Config uploaded from Router';
-			case 9:
-				return 'ERROR: TELNET Enable login failed';
-		}
-
-		return '';
+		return match ($num) {
+			1 => 'ERROR: Unable to open telnet network connection',
+			2 => 'ERROR: Unknown host',
+			3 => 'ERROR: TELNET login failed',
+			4 => 'ERROR: Connect failed: Your servers PHP version is too low for PHP Telnet',
+			5 => 'ERROR: Bad download of config',
+			6 => 'ERROR: TELNET access not Permitted',
+			7 => 'ERROR: TELNET no Config uploaded from Router',
+			9 => 'ERROR: TELNET Enable login failed',
+			default => '',
+		};
 	}
 }
 

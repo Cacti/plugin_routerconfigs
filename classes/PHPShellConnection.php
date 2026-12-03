@@ -231,7 +231,7 @@ abstract class PHPShellConnection extends PHPConnection {
 
 			if (cacti_sizeof($version)) {
 				foreach ($version as $v) {
-					if (strpos($v, ' uptime is ') !== false) {
+					if (str_contains($v, ' uptime is ')) {
 						$uptime = 0;
 						$up     = trim(substr($v, strpos($v, ' uptime is ') + 11));
 						$up     = explode(',', $up);
@@ -326,7 +326,7 @@ abstract class PHPShellConnection extends PHPConnection {
 			return;
 		}
 
-		$text    = isset($this->deviceType['loginprompts']) ? $this->deviceType['loginprompts'] : '';
+		$text    = $this->deviceType['loginprompts'] ?? '';
 		$prompts = plugin_routerconfigs_parse_login_prompts($text);
 
 		if (!cacti_sizeof($prompts)) {

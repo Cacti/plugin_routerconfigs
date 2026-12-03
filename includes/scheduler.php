@@ -183,9 +183,7 @@ function plugin_routerconfigs_sched_date_dir($format, ?int $time = null): string
 		return '';
 	}
 
-	if ($time === null) {
-		$time = time();
-	}
+	$time ??= time();
 
 	return date($format, $time);
 }
@@ -502,9 +500,7 @@ function plugin_routerconfigs_schedule_normalize(array $device, int $hour, int $
  * @return int|false The next start Unix timestamp, or false if none.
  */
 function plugin_routerconfigs_schedule_calc_next_start(array $schedule, ?int $now = null) {
-	if ($now === null) {
-		$now = time();
-	}
+	$now ??= time();
 
 	$year = (int) date('Y', $now);
 
@@ -647,7 +643,7 @@ function plugin_routerconfigs_schedule_fields_valid(array $post): string {
 function plugin_routerconfigs_schedule_augment_save(array $save, array $post): array {
 	foreach (['day_of_week', 'month', 'day_of_month', 'monthly_week', 'monthly_day'] as $field) {
 		if (isset($post[$field]) && is_array($post[$field]) && cacti_sizeof($post[$field])) {
-			$save[$field] = implode(',', array_map('intval', $post[$field]));
+			$save[$field] = implode(',', array_map(intval(...), $post[$field]));
 		} else {
 			$save[$field] = '';
 		}

@@ -298,29 +298,18 @@ class PHPSsh extends PHPShellConnection implements ShellSsh {
 	function ConnectError($num) {
 		if ($this->show_connect_error) {
 			$this->error = $num;
-
-			switch ($num) {
-				case 1:
-					return 'WARNING: Unable to open ssh network connection';
-				case 2:
-					return 'ERROR: Unknown host';
-				case 3:
-					return 'ERROR: SSH login failed';
-				case 4:
-					return "ERROR: PHP doesn't have the ssh2 module installed\nFollow the installation instructions in the official manual: http://www.php.net/manual/en/ssh2.installation.php";
-				case 5:
-					return 'ERROR: Bad download of config';
-				case 6:
-					return 'ERROR: SSH access not Permitted';
-				case 7:
-					return 'ERROR: SSH no Config uploaded from Router';
-				case 8:
-					return "NOTICE: SSH Timeout of {$this->timeout} seconds has been reached";
-				case 9:
-					return 'ERROR: SSH Enable login failed';
-			}
-
-			return null;
+			return match ($num) {
+				1 => 'WARNING: Unable to open ssh network connection',
+				2 => 'ERROR: Unknown host',
+				3 => 'ERROR: SSH login failed',
+				4 => "ERROR: PHP doesn't have the ssh2 module installed\nFollow the installation instructions in the official manual: http://www.php.net/manual/en/ssh2.installation.php",
+				5 => 'ERROR: Bad download of config',
+				6 => 'ERROR: SSH access not Permitted',
+				7 => 'ERROR: SSH no Config uploaded from Router',
+				8 => "NOTICE: SSH Timeout of {$this->timeout} seconds has been reached",
+				9 => 'ERROR: SSH Enable login failed',
+				default => null,
+			};
 		}
 
 		return null;

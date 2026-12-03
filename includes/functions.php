@@ -207,7 +207,7 @@ function plugin_routerconfigs_download($retry = false, $force = false, $devices 
 		$manual    = cacti_sizeof($filter_devices) > 0;
 
 		if ($manual) {
-			$filter_devices = array_map('intval', $filter_devices);
+			$filter_devices = array_map(intval(...), $filter_devices);
 			$sqlwhere       = 'AND id IN (' . implode(',', array_fill(0, cacti_count($filter_devices), '?')) . ')';
 			$sqlparams      = $filter_devices;
 		} elseif (!$force) {
@@ -682,7 +682,7 @@ function plugin_routerconfigs_safe_name($name) {
 function plugin_routerconfigs_safe_subdir($dir) {
 	$dir = (string) $dir;
 
-	if (strpos($dir, "\0") !== false) {
+	if (str_contains($dir, "\0")) {
 		return false;
 	}
 
@@ -714,7 +714,7 @@ function plugin_routerconfigs_valid_hostname($hostname) {
 		return false;
 	}
 
-	return preg_match('/^[A-Za-z0-9][A-Za-z0-9._: -]*$/D', $hostname) === 1 && strpos($hostname, '..') === false;
+	return preg_match('/^[A-Za-z0-9][A-Za-z0-9._: -]*$/D', $hostname) === 1 && !str_contains($hostname, '..');
 }
 
 /**
@@ -729,7 +729,7 @@ function plugin_routerconfigs_valid_hostname($hostname) {
  *                      component, otherwise false.
  */
 function plugin_routerconfigs_backup_filename($hostname) {
-	if (!is_string($hostname) || strpos($hostname, '..') !== false) {
+	if (!is_string($hostname) || str_contains($hostname, '..')) {
 		return false;
 	}
 
@@ -754,9 +754,7 @@ function plugin_routerconfigs_device_tftpserver($device, $default = null) {
 		return trim($device['tftpserver']);
 	}
 
-	if ($default === null) {
-		$default = read_config_option('routerconfigs_tftpserver');
-	}
+	$default ??= read_config_option('routerconfigs_tftpserver');
 
 	return trim((string) $default);
 }
@@ -929,9 +927,7 @@ function plugin_routerconfigs_regex(string $pattern, string $flags = 'i'): ?stri
 
 	// preg_match() reports a pattern that does not compile with a warning
 	// and false; swallow only that warning, for this one call.
-	set_error_handler(function () {
-		return true;
-	});
+	set_error_handler(fn() => true);
 
 	try {
 		$valid = preg_match($regex, '') !== false;
@@ -993,11 +989,11 @@ function plugin_routerconfigs_parse_login_prompts($text): array {
 	foreach (preg_split('/\r\n|\r|\n/', (string) $text) as $line) {
 		$line = trim($line);
 
-		if ($line === '' || strpos($line, '|') === false) {
+		if ($line === '' || !str_contains($line, '|')) {
 			continue;
 		}
 
-		list($prompt, $response) = explode('|', $line, 2);
+		[$prompt, $response] = explode('|', $line, 2);
 
 		$prompt   = trim($prompt);
 		$response = trim($response);
@@ -1026,7 +1022,7 @@ function plugin_routerconfigs_parse_login_prompts($text): array {
  * @return bool True when the content is text, false when it looks binary.
  */
 function plugin_routerconfigs_is_text_config($content): bool {
-	return strpos((string) $content, "\0") === false;
+	return !str_contains((string) $content, "\0");
 }
 
 /**
@@ -1362,7 +1358,7 @@ function plugin_routerconfigs_config_unified_diff(array $lines1, array $lines2, 
 		$context = 3;
 	}
 
-	if (class_exists('\Jfcherng\Diff\Differ')) {
+	if (class_exists(\Jfcherng\Diff\Differ::class)) {
 		$differ = new \Jfcherng\Diff\Differ($lines1, $lines2, [
 			'context'          => $context,
 			'ignoreWhitespace' => false,
@@ -1432,7 +1428,7 @@ function plugin_routerconfigs_read_backup_file(array $backup) {
 		return false;
 	}
 
-	if (strpos($resolved, rtrim($basedir, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR) !== 0) {
+	if (!str_starts_with($resolved, rtrim($basedir, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR)) {
 		return false;
 	}
 
@@ -1856,7 +1852,7 @@ function plugin_routerconfigs_download_config(&$device, $backuptime, $buffer_deb
 
 	if (cacti_sizeof($data2)) {
 		foreach ($data2 as $d) {
-			if (strpos($d, 'Last configuration change at') !== false) {
+			if (str_contains($d, 'Last configuration change at')) {
 				$change_pos = strpos($d, 'change at');
 				$by_pos     = strpos($d, ' by ');
 
@@ -2413,7 +2409,7 @@ function plugin_routerconfigs_bulk_edit_validate(array $input): array {
  *               invalid (in which case nothing was updated).
  */
 function plugin_routerconfigs_bulk_edit_apply(array $ids, array $set, int $now): array {
-	$ids    = array_values(array_unique(array_map('intval', $ids)));
+	$ids    = array_values(array_unique(array_map(intval(...), $ids)));
 	$result = ['updated' => 0, 'invalid' => []];
 
 	if (!cacti_sizeof($ids) || !cacti_sizeof($set)) {
