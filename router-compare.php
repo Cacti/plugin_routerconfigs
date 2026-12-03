@@ -221,7 +221,7 @@ if (!empty($file1) && !empty($file2)) {
 
 		if ($basedir1 === false
 			|| ($resolved1 !== false
-				&& strpos($resolved1, rtrim($basedir1, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR) !== 0)
+				&& !str_starts_with($resolved1, rtrim($basedir1, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR))
 		) {
 			$lines1 = ['File path validation failed for backup id ' . $file1];
 		} elseif ($resolved1 !== false && file_exists($resolved1)) {
@@ -244,7 +244,7 @@ if (!empty($file1) && !empty($file2)) {
 
 		if ($basedir2 === false
 			|| ($resolved2 !== false
-				&& strpos($resolved2, rtrim($basedir2, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR) !== 0)
+				&& !str_starts_with($resolved2, rtrim($basedir2, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR))
 		) {
 			$lines2 = ['File path validation failed for backup id ' . $file2];
 		} elseif ($resolved2 !== false && file_exists($resolved2)) {
@@ -264,7 +264,7 @@ if (!empty($file1) && !empty($file2)) {
 	// is jfcherng/php-diff, loaded through core's Composer autoloader. Older
 	// supported releases (1.2.29 - 1.2.31) predate it, so fall back to the Horde
 	// Text_Diff library shipped with this plugin.
-	$use_cacti_diff = class_exists('\Jfcherng\Diff\Differ');
+	$use_cacti_diff = class_exists(\Jfcherng\Diff\Differ::class);
 
 	$diffcontext = (int) get_request_var('difflines');
 
@@ -424,7 +424,7 @@ function compare_validate_vars() {
 
 	// Constrain 'difflines' to one of the offered choices so a crafted URL or a
 	// stale session value cannot desync the dropdown from the rendered context.
-	$allowed = array_map('intval', array_keys($rc_diff_context));
+	$allowed = array_map(intval(...), array_keys($rc_diff_context));
 
 	if (!in_array((int) get_request_var('difflines'), $allowed, true)) {
 		set_request_var('difflines', read_config_option('routerconfigs_diff_context') ?: '3');

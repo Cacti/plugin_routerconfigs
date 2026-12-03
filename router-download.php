@@ -42,7 +42,7 @@ $no_http_headers = true;
 $dir = __DIR__;
 chdir($dir);
 
-if (strpos($dir, 'plugins') !== false) {
+if (str_contains($dir, 'plugins')) {
 	chdir('../../');
 }
 
@@ -183,7 +183,7 @@ function routerconfigs_fail($exit_value,$args = [],$display_help = 0) {
 		} else {
 			$format = $fail_msg[$exit_value];
 		}
-		call_user_func_array('printf', array_merge((array)$format, $args));
+		call_user_func_array(printf(...), array_merge((array)$format, $args));
 
 		if ($display_help) {
 //			display_help();

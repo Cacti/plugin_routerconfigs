@@ -226,7 +226,7 @@ abstract class PHPConnection {
 	 * @return void
 	 */
 	protected function setServerDetails() {
-		$this->server = isset($this->device['ipaddress']) ? $this->device['ipaddress'] : '';
+		$this->server = $this->device['ipaddress'] ?? '';
 
 		if (strlen($this->server)) {
 			if (preg_match('/[^0-9.]/', $this->server)) {
