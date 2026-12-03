@@ -13,9 +13,7 @@
  * answer a prompt it has actually seen.
  */
 
-beforeAll(function () {
-	require_once __DIR__ . '/../../includes/functions.php';
-});
+require_once __DIR__ . '/../../includes/functions.php';
 
 beforeEach(function () {
 	$GLOBALS['__stub_overrides'] = array();
@@ -279,7 +277,7 @@ it('recognizes an uptime line in the device version response after a backup', fu
 			parent::__construct('');
 			$this->deviceType['copytftp'] = 'copy';
 			$this->deviceType['version']  = 'show version';
-			$this->device = ['tftpserver' => '127.0.0.1', 'lastchange' => $boot];
+			$this->device = ['tftpserver' => '127.0.0.1', 'lastchange' => $boot + 30];
 		}
 
 		public function EnsureEnabled() {
