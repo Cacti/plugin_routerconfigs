@@ -110,7 +110,8 @@ class Horde_String {
 	 * @return string The converted string.
 	 */
 	protected static function _convertCharset($input, $from, $to) {
-		/* Handle the common ISO-8859-1 <-> UTF-8 cases with
+		/* When one side is UTF-8 and the other is ISO-8859-1, US-ASCII or
+		 * UTF-8, convert between ISO-8859-1 and UTF-8 with
 		 * mb_convert_encoding(), which replaces the utf8_encode and
 		 * utf8_decode functions deprecated in PHP 8.2. */
 		if (Horde_Util::extensionExists('mbstring')) {
