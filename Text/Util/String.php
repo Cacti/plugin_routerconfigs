@@ -113,18 +113,15 @@ class Horde_String {
 		/* Use utf8_[en|de]code() if possible and if the string isn't too
 		 * large (less than 16 MB = 16 * 1024 * 1024 = 16777216 bytes) - these
 		 * functions use more memory. */
-		if (Horde_Util::extensionExists('xml') &&
-			((strlen($input) < 16777216) ||
-			 !Horde_Util::extensionExists('iconv') ||
-			 !Horde_Util::extensionExists('mbstring'))) {
+		if (Horde_Util::extensionExists('mbstring')) {
 			if (($to == 'utf-8') &&
 				in_array($from, ['iso-8859-1', 'us-ascii', 'utf-8'], true)) {
-				return utf8_encode($input);
+				return mb_convert_encoding($input, 'UTF-8', 'ISO-8859-1');
 			}
 
 			if (($from == 'utf-8') &&
 				in_array($to, ['iso-8859-1', 'us-ascii', 'utf-8'], true)) {
-				return utf8_decode($input);
+				return mb_convert_encoding($input, 'ISO-8859-1', 'UTF-8');
 			}
 		}
 
@@ -380,7 +377,9 @@ class Horde_String {
 		$charset = self::lower($charset);
 
 		if ($charset == 'utf-8' || $charset == 'utf8') {
-			return strlen(utf8_decode($string));
+			if (Horde_Util::extensionExists('mbstring')) {
+				return mb_strlen($string, 'UTF-8');
+			}
 		}
 
 		if (Horde_Util::extensionExists('mbstring')) {
