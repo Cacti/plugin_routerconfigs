@@ -43,3 +43,28 @@ test('Text/Util/String.php converts ISO-8859-1/UTF-8 and measures UTF-8 length w
 	expect($iso)->toBe("\xE9");
 	expect($len)->toBe(4);
 });
+
+test('Horde_String::length() counts UTF-8 characters with iconv when mbstring is missing', function () {
+	$root = dirname(__DIR__, 2);
+
+	require_once $root . '/Text/Util/Util.php';
+	require_once $root . '/Text/Util/String.php';
+
+	$cache = new ReflectionProperty('Horde_Util', '_cache');
+	$cache->setAccessible(true);
+	$saved = $cache->getValue();
+
+	// Report mbstring and intl as missing so only the iconv path can count.
+	$cache->setValue(null, array_merge($saved, ['mbstring' => false, 'intl' => false, 'iconv' => true]));
+
+	try {
+		$length  = Horde_String::length('café', 'UTF-8');
+		$invalid = Horde_String::length("\xFF", 'UTF-8');
+	} finally {
+		$cache->setValue(null, $saved);
+	}
+
+	expect($length)->toBe(4);
+	// iconv rejects invalid UTF-8, so the byte count is the last resort
+	expect($invalid)->toBe(1);
+});

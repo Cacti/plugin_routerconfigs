@@ -381,6 +381,14 @@ class Horde_String {
 			if (Horde_Util::extensionExists('mbstring')) {
 				return mb_strlen($string, 'UTF-8');
 			}
+
+			if (Horde_Util::extensionExists('iconv')) {
+				$ret = @iconv_strlen($string, 'UTF-8');
+
+				if ($ret !== false) {
+					return $ret;
+				}
+			}
 		}
 
 		if (Horde_Util::extensionExists('mbstring')) {
