@@ -110,9 +110,9 @@ class Horde_String {
 	 * @return string The converted string.
 	 */
 	protected static function _convertCharset($input, $from, $to) {
-		/* Use utf8_[en|de]code() if possible and if the string isn't too
-		 * large (less than 16 MB = 16 * 1024 * 1024 = 16777216 bytes) - these
-		 * functions use more memory. */
+		/* Handle the common ISO-8859-1 <-> UTF-8 cases with
+		 * mb_convert_encoding(), which replaces the utf8_encode and
+		 * utf8_decode functions deprecated in PHP 8.2. */
 		if (Horde_Util::extensionExists('mbstring')) {
 			if (($to == 'utf-8') &&
 				in_array($from, ['iso-8859-1', 'us-ascii', 'utf-8'], true)) {
