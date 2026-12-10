@@ -1,20 +1,32 @@
 # ChangeLog
 
-Documentation update (unreleased): Refresh README release/source compatibility,
-installation guidance and source-checked behavior.
+--- 3.0 ---
 
---- 2.1 ---
-
-* issue#232: Replace the PHP 8.2-deprecated `utf8_encode()`/`utf8_decode()` in the bundled Horde text library with `mb_convert_encoding()`, and count UTF-8 characters with `mb_strlen()`, or `iconv_strlen()` when mbstring is missing
-* issue#219: Fix misspelled `'routerconfig'` gettext text domain to `'routerconfigs'` in `router-devices.php` and `setup.php`, pass it to the `'Default'` label in `router-devices.php` that had no domain, and add a test that every translation helper call passes the plugin text domain, and remove orphan `locales/LC_MESSAGES/ka.mo`
+* security: Escape the side-by-side diff (changed and unchanged lines), the Compare page file labels and unified diff, the Devices bulk action value, the SSH, Telnet and Trace Route links, and the Account and Device Type edit headers
+* security: Accept saving and bulk actions on the Authentication, Devices and Device Types pages only as POST requests, so Cacti's CSRF protection always applies
+* security: Read, show, compare, email and remove stored backups only when they are inside the configured Archive Path, which must now be an absolute, existing directory; a backup run stops with an error instead of writing relative to Cacti's working directory when it is not
+* security: Refuse TFTP Backup and Archive directories inside the Cacti directory, where the web server could serve configurations or a script uploaded over TFTP, and default both to /var/lib/cacti/routerconfigs outside the web root
+* security: Reject backup file names that start with a dot or contain '..', and accept a host name read from a device's configuration only when it passes the same check as a typed host name; the configured address is no longer replaced by the resolved IP
 * security: Validate the device Hostname on save (hostname/IP characters only) and refuse to use a stored hostname that is not a single plain file name when building backup file paths; escape the hostname in the device edit header, delete confirmation list and backup report email
+* security: Mask the Telnet login password in the saved debug transcript, and no longer send the stored Enable Password back to the Authentication edit form; a blank field keeps it and a new 'Clear Enable Password' checkbox removes it
+* security: Fail a connection whose address is blank or does not resolve, and an SSH connection whose interactive shell cannot be opened, instead of reporting success or connecting to this host
+* security: Validate a device's IP Address and TFTP Server as host names or IP addresses, and refuse a stored TFTP Server holding control characters before it is typed into the device
+* security: Default new installs to SSH with SSH host key verification, and make falling back from SSH to Telnet a separate 'Allow Telnet Fallback' setting; an upgrade keeps the earlier behavior for these settings when they were never saved, and a login sent over Telnet is logged
+* security: Encrypt stored account passwords and enable passwords with sodium when $routerconfigs_secret_key is set in Cacti's include/config.php; earlier values are re-stored encrypted when next used
+* security: Hide mgmt-user, encrypted, hash, cipher and ENC lines in emailed configuration diffs
+* security: Refuse an incoming backup file that is a symbolic link, and write SCP and SFTP downloads to a temporary file in the destination directory before renaming it into place
+* issue#219: Fix misspelled `'routerconfig'` gettext text domain to `'routerconfigs'` in `router-devices.php` and `setup.php`, pass it to the `'Default'` label in `router-devices.php` that had no domain, and add a test that every translation helper call passes the plugin text domain, and remove orphan `locales/LC_MESSAGES/ka.mo`
+* issue#232: Replace the PHP 8.2-deprecated `utf8_encode()`/`utf8_decode()` in the bundled Horde text library with `mb_convert_encoding()`, and count UTF-8 characters with `mb_strlen()`, or `iconv_strlen()` when mbstring is missing
+* issue#234: Fix uptime parsing of a 'show version' part without a unit or with a non-numeric count, the Devices list reading the Timeout default from the connection type setting, the Device Types page count query failing with an account selected, and an account being saved after a password mismatch
+* issue#235: Handle empty device type columns under strict types, escape '/' in prompt patterns, close the SFTP stream and check its write, default an unset poller interval to 300 seconds, guard a missing INFO version, accept -q/--quiet in router-download.php, fall back to the Devices tab for an unknown tab, take the backup run lock atomically, release it when retention stops early, and show the requested backup from the Backups page
+* issue#236: Keep list page sizes and page numbers positive, stop offering sorts on columns that are not in the database, fix PHP 8 errors in the Horde marker renderer, and fix the Compare page form target, its Diff Mode and Context Lines filters losing the selected devices, its side-by-side context lines, its nested tables, and the missing form end on Device Types
+* issue#237: Run the SSH standard error test with the ssh2 extension loaded, add the Backups page and Devices import hooks to the security tests, check multi-line prepared SQL, and test POST-only actions and external SCP argument quoting
 * issue: Contain device backup file paths within the configured backup and archive directories, so the per-device directory field, the device hostname, and a name parsed from the returned configuration cannot cause a backup to be written, read, or removed outside those directories
 * issue: Reject failed SSH capture commands before writing an incoming backup, and drain standard error alongside configuration output
-* dev: Exercise stderr-adapter failure with and without the optional SSH2 extension
-
-* feature: Add built-in device types for ten more switch vendors, seeded on install and upgrade without touching existing or customized device types. Juniper Junos, Arista EOS, HPE Aruba CX, Extreme EXOS, Huawei VRP and Fortinet FortiOS use an SSH Capture Command (no TFTP server needed); Ruckus ICX, Ubiquiti EdgeSwitch, Netgear Managed and TP-Link JetStream copy their configuration to the TFTP server. These definitions are starting points and should be checked against your own firmware, as prompts and commands vary between models and releases
-
+* issue: Remove the duplicate page footer from the Backups page
+* issue: Refresh the README release and compatibility notes, installation guidance and settings
 * feature#206: Back up MikroTik RouterOS devices over SSH. A new per-Device-Type 'Capture Command' field runs a command on an SSH exec channel and saves its output as the configuration, instead of asking the device to copy it to a TFTP server, which RouterOS cannot do; no TFTP server is needed for these devices, so one no longer has to be set for them to run; the backup run no longer stops when the global TFTP Server is empty, and instead each device that does need a TFTP server and has none fails on its own with an error. A capture command always runs over SSH, never Telnet. A built-in 'MikroTik RouterOS' device type (SSH, '/export') is added on install and upgrade, and existing installs gain the new capturecmd column automatically. Restoring a configuration to a device is not part of this change
+* feature: Add built-in device types for ten more switch vendors, seeded on install and upgrade without touching existing or customized device types. Juniper Junos, Arista EOS, HPE Aruba CX, Extreme EXOS, Huawei VRP and Fortinet FortiOS use an SSH Capture Command (no TFTP server needed); Ruckus ICX, Ubiquiti EdgeSwitch, Netgear Managed and TP-Link JetStream copy their configuration to the TFTP server. These definitions are starting points and should be checked against your own firmware, as prompts and commands vary between models and releases
 
 --- 2.0 ---
 
