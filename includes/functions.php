@@ -886,6 +886,21 @@ function plugin_routerconfigs_staging_dir($parent) {
 }
 
 /**
+ * Moves a finished file out of a staging directory to $destination,
+ * restricting it to the poller (mode 0600) first. A file created with the
+ * default umask is readable by other users, and the staging directory's
+ * own 0700 mode no longer protects it once it is moved.
+ *
+ * @param string $file        The staged file.
+ * @param string $destination The final path.
+ *
+ * @return bool True if the file was restricted and moved into place.
+ */
+function plugin_routerconfigs_staging_publish($file, $destination) {
+	return is_file($file) && @chmod($file, 0600) && @rename($file, $destination);
+}
+
+/**
  * Removes a staging directory created by plugin_routerconfigs_staging_dir()
  * together with the entries left in it.
  *

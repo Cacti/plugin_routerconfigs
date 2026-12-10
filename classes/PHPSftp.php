@@ -167,7 +167,7 @@ class PHPSftp extends PHPConnection implements ShellSsh {
 		// while it is written.
 		$staging = plugin_routerconfigs_staging_dir(dirname($sftp_dest));
 		$temp    = $staging === false ? false : $staging . DIRECTORY_SEPARATOR . 'incoming';
-		$ok      = $temp !== false && file_put_contents($temp, $contents) === strlen($contents) && @rename($temp, $sftp_dest);
+		$ok      = $temp !== false && file_put_contents($temp, $contents) === strlen($contents) && plugin_routerconfigs_staging_publish($temp, $sftp_dest);
 
 		plugin_routerconfigs_staging_remove($staging);
 

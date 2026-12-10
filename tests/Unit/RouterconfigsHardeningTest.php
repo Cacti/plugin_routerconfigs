@@ -387,6 +387,10 @@ it('receives an internal SCP download through a private staging directory', func
 	expect(is_link($dir . '/router.cfg'))->toBeFalse();
 	expect(file_get_contents($dir . '/router.cfg'))->toBe("hostname r1\n");
 
+	// Only the poller can read the published configuration.
+	expect(fileperms($dir . '/router.cfg') & 0777)->toBe(0600);
+	expect(plugin_routerconfigs_staging_publish($dir . '/not-there', $dir . '/target'))->toBeFalse();
+
 	$scp->test_ok = false;
 	expect($scp->Download('other.cfg', $dir . '/'))->toBeFalse();
 	expect(glob($dir . '/.rc-stage-*'))->toBe([]);

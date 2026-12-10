@@ -156,7 +156,7 @@ class PHPScp extends PHPConnection implements ShellSsh {
 			}
 
 			$temp = $staging . DIRECTORY_SEPARATOR . 'incoming';
-			$ok   = $this->sshScpRecv($scp_source, $temp) && @rename($temp, $scp_dest);
+			$ok   = $this->sshScpRecv($scp_source, $temp) && plugin_routerconfigs_staging_publish($temp, $scp_dest);
 
 			plugin_routerconfigs_staging_remove($staging);
 

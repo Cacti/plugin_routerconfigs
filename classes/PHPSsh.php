@@ -272,7 +272,7 @@ class PHPSsh extends PHPShellConnection implements ShellSsh {
 		}
 
 		$temp = $staging . DIRECTORY_SEPARATOR . 'incoming';
-		$ok   = @file_put_contents($temp, $data) === strlen($data) && @rename($temp, $destination);
+		$ok   = @file_put_contents($temp, $data) === strlen($data) && plugin_routerconfigs_staging_publish($temp, $destination);
 
 		plugin_routerconfigs_staging_remove($staging);
 
