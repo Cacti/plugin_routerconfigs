@@ -18,31 +18,6 @@ beforeEach(function () {
 	$GLOBALS['__test_db_calls']  = [];
 });
 
-if (!function_exists('top_header')) {
-	function top_header() {
-	}
-}
-
-if (!function_exists('bottom_footer')) {
-	function bottom_footer() {
-	}
-}
-
-if (!function_exists('form_alternate_row')) {
-	function form_alternate_row($row_id = '', $light = false, $disabled = false) {
-	}
-}
-
-if (!function_exists('html_end_box')) {
-	function html_end_box($trailing_br = true, $div = false) {
-	}
-}
-
-if (!function_exists('html_start_box')) {
-	function html_start_box($title, $width, $div, $cell_padding, $align, $add_text, $add_label = false) {
-	}
-}
-
 /**
  * An SSH connection with a scripted transport, built without resolving a
  * host name.
@@ -479,3 +454,21 @@ it('re-stores legacy account credentials encrypted when they are next used', fun
 		unset($GLOBALS['routerconfigs_secret_key']);
 	}
 })->skip(!function_exists('sodium_crypto_secretbox'), 'needs the sodium extension');
+
+it('finds a prompt that contains the masked password and keeps it out of the transcript', function () {
+	[$local, $device] = stream_socket_pair(STREAM_PF_UNIX, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
+
+	fwrite($device, "lab-router#\n");
+
+	$ssh = new RouterconfigsTestHardenedSsh([], '192.0.2.1');
+	$ssh->setStream($local);
+
+	$response = '';
+
+	expect($ssh->GetResponse($response, 'router#'))->toBe(0);
+	expect($ssh->prompt())->toBe(LinePrompt::Enabled);
+	expect($ssh->getDebug())->toBe("lab-__password__\n");
+	expect($response)->not->toContain('router#');
+
+	fclose($device);
+});

@@ -834,6 +834,11 @@ abstract class PHPConnection {
 			}
 
 			if ($buf !== false) {
+				// Detect prompts on the raw line; only the copies kept or logged
+				// are masked, so a password that also appears in a prompt cannot
+				// hide the prompt.
+				$raw = $buf;
+
 				if ($pass != null) {
 					$buf = str_replace($pass,'__password__',$buf);
 				}
@@ -859,9 +864,7 @@ abstract class PHPConnection {
 					}
 				}
 
-				$trim_buf = trim($buf);
-
-				if (preg_match("|[a-z0-9\-_ ]+>[ ]*$|i", $buf) === 1) {
+				if (preg_match("|[a-z0-9\-_ ]+>[ ]*$|i", $raw) === 1) {
 					$this->Log('DEBUG: Found Prompt (Normal)');
 					$this->isEnabled  = false;
 					$this->lastPrompt = LinePrompt::Normal;
@@ -869,7 +872,7 @@ abstract class PHPConnection {
 					return 0;
 				}
 
-				if (preg_match("|[a-z0-9\-_ ]+#[ ]*$|i", $buf) === 1) {
+				if (preg_match("|[a-z0-9\-_ ]+#[ ]*$|i", $raw) === 1) {
 					$this->Log('DEBUG: Found Prompt (Enabled)');
 					$this->isEnabled  = true;
 					$this->lastPrompt = LinePrompt::Enabled;
@@ -877,49 +880,49 @@ abstract class PHPConnection {
 					return 0;
 				}
 
-				if ($this->promptMatches('promptpass', $buf)) {
+				if ($this->promptMatches('promptpass', $raw)) {
 					$this->Log('DEBUG: Found Prompt (Password)');
 					$this->lastPrompt = LinePrompt::Password;
 
 					return 0;
 				}
 
-				if ($this->promptMatches('promptuser', $buf)) {
+				if ($this->promptMatches('promptuser', $raw)) {
 					$this->Log('DEBUG: Found Prompt (Username)');
 					$this->lastPrompt = LinePrompt::Username;
 
 					return 0;
 				}
 
-				if ($this->promptMatches('promptconfirm', $buf)) {
+				if ($this->promptMatches('promptconfirm', $raw)) {
 					$this->Log('DEBUG: Found Prompt (Confirm)');
 					$this->lastPrompt = LinePrompt::Confirm;
 
 					return 0;
 				}
 
-				if ($this->promptMatches('anykey', $buf)) {
+				if ($this->promptMatches('anykey', $raw)) {
 					$this->Log('DEBUG: Found Prompt (AnyKey)');
 					$this->lastPrompt = LinePrompt::AnyKey;
 
 					return 0;
 				}
 
-				if (stripos($buf, 'Access not permitted.') !== false) {
+				if (stripos($raw, 'Access not permitted.') !== false) {
 					$this->Log('DEBUG: Found Prompt (Access Denied)');
 					$this->lastPrompt = LinePrompt::AccessDenied;
 
 					return 0;
 				}
 
-				if (preg_match('/[\d\w\[]\]\?[^\w]*$/i',$buf) === 1) {
+				if (preg_match('/[\d\w\[]\]\?[^\w]*$/i',$raw) === 1) {
 					$this->Log('DEBUG: Found Prompt (Question)');
 					$this->lastPrompt = LinePrompt::Question;
 
 					return 0;
 				}
 
-				if (preg_match("|[a-z0-9\-_]:[ ]*$|i", $buf) === 1) {
+				if (preg_match("|[a-z0-9\-_]:[ ]*$|i", $raw) === 1) {
 					$this->Log('DEBUG: Found Prompt (Colon)');
 					$this->lastPrompt = LinePrompt::Colon;
 
