@@ -423,10 +423,6 @@ it('encrypts stored credentials once a key is configured and still reads legacy 
 		unset($GLOBALS['routerconfigs_secret_key']);
 	}
 
-	// Too short to be a key.
-	$GLOBALS['routerconfigs_secret_key'] = 'short';
-	expect(plugin_routerconfigs_secret_key())->toBeFalse();
-	unset($GLOBALS['routerconfigs_secret_key']);
 })->skip(!function_exists('sodium_crypto_secretbox'), 'needs the sodium extension');
 
 it('re-stores legacy account credentials encrypted when they are next used', function () {
@@ -474,4 +470,70 @@ it('finds a prompt that contains the masked password and keeps it out of the tra
 	expect($response)->not->toContain('router#');
 
 	fclose($device);
+});
+
+it('refuses to store a credential when a configured key cannot be used', function () {
+	expect(plugin_routerconfigs_secret_key())->toBeFalse();
+
+	// Too short to be a key: report it as unusable, never fall back.
+	$GLOBALS['routerconfigs_secret_key'] = 'short';
+
+	try {
+		expect(plugin_routerconfigs_secret_key())->toBeNull();
+		expect(plugin_routerconfigs_encode('pw'))->toBeFalse();
+		expect(plugin_routerconfigs_decode(RCONFIG_SECRET_PREFIX . 'AAAA'))->toBe('');
+	} finally {
+		unset($GLOBALS['routerconfigs_secret_key']);
+	}
+});
+
+it('reads a backup through its canonical path and removes a link itself', function () {
+	$archive = sys_get_temp_dir() . '/rc-canon-' . uniqid();
+	mkdir($archive);
+	file_put_contents($archive . '/router-1', "hostname r1\n");
+	symlink($archive . '/router-1', $archive . '/router-link');
+
+	$GLOBALS['__stub_overrides']['read_config_option'] = fn ($name, $force = false) => $name === 'routerconfigs_archive_path' ? $archive : '';
+
+	$row  = ['directory' => $archive, 'filename' => 'router-link'];
+	$root = realpath($archive);
+
+	expect(plugin_routerconfigs_backup_path($row))->toBe($root . '/router-1');
+	expect(plugin_routerconfigs_backup_path($row, false))->toBe($root . '/router-link');
+
+	// A missing file cannot be read but can still be removed by retention.
+	$gone = ['directory' => $archive, 'filename' => 'router-gone'];
+	expect(plugin_routerconfigs_backup_path($gone))->toBeFalse();
+	expect(plugin_routerconfigs_backup_path($gone, false))->toBe($root . '/router-gone');
+
+	unlink($archive . '/router-link');
+	unlink($archive . '/router-1');
+	rmdir($archive);
+});
+
+it('connects to an IP literal without resolving it, bracketing IPv6 for sockets', function () {
+	$ssh    = new PHPSsh([], ['id' => 1, 'ipaddress' => '::1'], 'user', 'pass', '');
+	$method = new ReflectionMethod(PHPConnection::class, 'socketHost');
+
+	expect($ssh->ip())->toBe('::1');
+	expect($method->invoke($ssh, '::1'))->toBe('[::1]');
+	expect($method->invoke($ssh, '192.0.2.1'))->toBe('192.0.2.1');
+	expect($method->invoke($ssh, 'router.example.net'))->toBe('router.example.net');
+});
+it('skips a device whose SSH port cannot be reached within the timeout', function () {
+	$GLOBALS['__stub_overrides']['read_config_option'] = fn ($name, $force = false) => $name === 'routerconfigs_connect_timeout' ? '1' : '';
+
+	// TEST-NET-1 is never routed, so the probe fails before ssh2 is used.
+	$ssh    = new PHPSsh([], ['id' => 1, 'ipaddress' => '192.0.2.1'], 'user', 'pass', '');
+	$method = new ReflectionMethod(PHPConnection::class, 'sshConnect');
+
+	// The probe's connect failure is suppressed in production; keep PHPUnit
+	// from recording it here.
+	set_error_handler(fn () => true);
+
+	try {
+		expect($method->invoke($ssh))->toBeFalse();
+	} finally {
+		restore_error_handler();
+	}
 });

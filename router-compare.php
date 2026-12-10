@@ -393,11 +393,9 @@ function compare_backup_lines(array $backup, $id) {
 	$path = plugin_routerconfigs_backup_path($backup);
 
 	if ($path === false) {
-		return [__('File path validation failed for backup id %s', $id, 'routerconfigs')];
-	}
-
-	if (!is_file($path)) {
-		return [__('File \'%s\' (%s) missing', $path, $id, 'routerconfigs')];
+		return [plugin_routerconfigs_backup_path($backup, false) === false ?
+			__('File path validation failed for backup id %s', $id, 'routerconfigs') :
+			__('File \'%s\' (%s) missing', $backup['directory'] . '/' . $backup['filename'], $id, 'routerconfigs')];
 	}
 
 	$lines = @file($path, FILE_IGNORE_NEW_LINES);

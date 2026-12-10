@@ -532,11 +532,11 @@ function plugin_routerconfigs_retention() {
 		$ids = [];
 
 		foreach ($backups as $backup) {
-			$path = plugin_routerconfigs_backup_path($backup);
+			$path = plugin_routerconfigs_backup_path($backup, false);
 
 			if ($path === false) {
 				plugin_routerconfigs_log(__('WARNING: Backup id %s is not inside the Archive Path; its file was not removed', $backup['id'], 'routerconfigs'));
-			} elseif (is_file($path)) {
+			} elseif (is_file($path) || is_link($path)) {
 				@unlink($path);
 			}
 
@@ -869,14 +869,21 @@ function plugin_routerconfigs_valid_address($address) {
  * the configured archive directory or one beneath it and its filename is a
  * single plain file name. The directory and filename come from the
  * plugin_routerconfigs_backups table, so they are checked again before a
- * backup is read or removed. The file itself does not need to exist.
+ * backup is read or removed.
  *
- * @param array $backup A backup row with 'directory' and 'filename'.
+ * For reading, the canonical path of an existing file inside the archive is
+ * returned, so a link cannot be swapped between the check and the read. For
+ * removal ($for_read false) the file need not exist and the row's own path
+ * is returned, so retention removes a link itself rather than its target.
+ *
+ * @param array $backup   A backup row with 'directory' and 'filename'.
+ * @param bool  $for_read Whether the path will be read; defaults to true.
  *
  * @return string|false The contained file path, or false when the row is
- *                      incomplete or points outside the archive directory.
+ *                      incomplete, points outside the archive directory,
+ *                      or, for reading, the file does not exist.
  */
-function plugin_routerconfigs_backup_path(array $backup) {
+function plugin_routerconfigs_backup_path(array $backup, bool $for_read = true) {
 	if (!isset($backup['directory']) || !isset($backup['filename'])) {
 		return false;
 	}
@@ -906,6 +913,10 @@ function plugin_routerconfigs_backup_path(array $backup) {
 	// A symlink inside the archive must not lead back out of it.
 	if ($resolved !== false && !str_starts_with($resolved, $root)) {
 		return false;
+	}
+
+	if ($for_read) {
+		return $resolved;
 	}
 
 	return $path;
@@ -2298,7 +2309,7 @@ function plugin_routerconfigs_retrieve_account($device) {
 				$info[$column] = plugin_routerconfigs_decode($stored);
 
 				// Re-store a legacy encoded value encrypted once a key is set.
-				if ($info[$column] !== '' && !str_starts_with($stored, RCONFIG_SECRET_PREFIX) && plugin_routerconfigs_secret_key() !== false) {
+				if ($info[$column] !== '' && !str_starts_with($stored, RCONFIG_SECRET_PREFIX) && is_string(plugin_routerconfigs_secret_key())) {
 					$upgrade[$column] = [plugin_routerconfigs_encode($info[$column]), $stored];
 				}
 			} else {
@@ -2327,17 +2338,23 @@ function plugin_routerconfigs_retrieve_account($device) {
  * Returns the key used to encrypt stored account credentials, derived from
  * the $routerconfigs_secret_key variable an administrator sets in Cacti's
  * include/config.php, so the key is never stored in the database next to
- * the values it protects. Returns false when no key is set or the sodium
- * extension is missing, in which case credentials keep the legacy
- * reversible encoding.
+ * the values it protects. Returns false when no key is set, in which case
+ * credentials keep the legacy reversible encoding, and null when a key is
+ * set but cannot be used (shorter than 16 characters, or the sodium
+ * extension is missing in this PHP), so callers refuse to store
+ * credentials rather than silently leaving them unencrypted.
  *
- * @return string|false The 32 byte key, or false.
+ * @return string|false|null The 32 byte key, false, or null.
  */
 function plugin_routerconfigs_secret_key() {
 	$secret = $GLOBALS['routerconfigs_secret_key'] ?? '';
 
-	if (!is_string($secret) || strlen($secret) < 16 || !function_exists('sodium_crypto_secretbox')) {
+	if ($secret === '' || $secret === null) {
 		return false;
+	}
+
+	if (!is_string($secret) || strlen($secret) < 16 || !function_exists('sodium_crypto_secretbox')) {
+		return null;
 	}
 
 	return sodium_crypto_generichash($secret, '', SODIUM_CRYPTO_SECRETBOX_KEYBYTES);
@@ -2361,7 +2378,7 @@ function plugin_routerconfigs_decode($info) {
 		$key = plugin_routerconfigs_secret_key();
 		$raw = base64_decode(substr($info, strlen(RCONFIG_SECRET_PREFIX)), true);
 
-		if ($key === false || $raw === false || strlen($raw) <= SODIUM_CRYPTO_SECRETBOX_NONCEBYTES) {
+		if (!is_string($key) || $raw === false || strlen($raw) <= SODIUM_CRYPTO_SECRETBOX_NONCEBYTES) {
 			plugin_routerconfigs_log('ERROR: Unable to decrypt a stored credential; check $routerconfigs_secret_key in include/config.php');
 
 			return '';
@@ -2408,10 +2425,18 @@ function plugin_routerconfigs_decode($info) {
  *
  * @param string $info The plain-text credential value to encode.
  *
- * @return string The stored form of the credential.
+ * @return string|false The stored form of the credential, or false when a
+ *                      key is configured but cannot be used.
  */
 function plugin_routerconfigs_encode($info) {
 	$key = plugin_routerconfigs_secret_key();
+
+	// A key is configured but encryption cannot run in this PHP.
+	if ($key === null) {
+		plugin_routerconfigs_log('ERROR: $routerconfigs_secret_key is set but cannot be used (too short, or the PHP sodium extension is missing); refusing to store a credential');
+
+		return false;
+	}
 
 	if ($key !== false) {
 		$nonce = random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
@@ -3015,14 +3040,14 @@ function plugin_routerconfigs_view_device_config($backup_id = 0, $device_id = 0,
 		$filepath = plugin_routerconfigs_dir($device['directory']) . basename($device['filename']);
 		$resolved = plugin_routerconfigs_backup_path($device);
 
-		if ($resolved === false) {
-			$lines = [__('File path validation failed', 'routerconfigs')];
-		} elseif (is_file($resolved)) {
+		if ($resolved !== false && is_file($resolved)) {
 			$lines = @file($resolved);
 
 			if ($lines === false) {
 				$lines = [__("File '%s' failed to load", $filepath, 'routerconfigs')];
 			}
+		} elseif (plugin_routerconfigs_backup_path($device, false) === false) {
+			$lines = [__('File path validation failed', 'routerconfigs')];
 		} else {
 			$lines = [__("File '%s' was not found", $filepath, 'routerconfigs')];
 		}

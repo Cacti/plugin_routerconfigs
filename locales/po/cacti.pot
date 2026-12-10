@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Cacti \n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-10 17:06-0500\n"
+"POT-Creation-Date: 2026-12-10 17:34-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: Cacti Developers <developers@cacti.net>>\n"
 "Language-Team: Cacti Developers <developers@cacti.net>\n"
@@ -975,12 +975,12 @@ msgid "The selected %s is not valid; no devices were changed."
 msgstr ""
 
 #: includes/functions.php
-msgid "File path validation failed"
+#, php-format
+msgid "File '%s' failed to load"
 msgstr ""
 
 #: includes/functions.php
-#, php-format
-msgid "File '%s' failed to load"
+msgid "File path validation failed"
 msgstr ""
 
 #: includes/functions.php
@@ -1162,6 +1162,10 @@ msgstr ""
 
 #: router-accounts.php router-devices.php
 msgid "Return"
+msgstr ""
+
+#: router-accounts.php
+msgid "The credentials were not saved: $routerconfigs_secret_key is set in include/config.php, but it is shorter than 16 characters or the PHP sodium extension is not available."
 msgstr ""
 
 #: router-accounts.php

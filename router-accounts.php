@@ -226,6 +226,10 @@ function save_accounts() {
 		raise_message(4);
 	}
 
+	if (($save['password'] ?? null) === false || ($save['enablepw'] ?? null) === false) {
+		raise_message('rc_encrypt_err', __('The credentials were not saved: $routerconfigs_secret_key is set in include/config.php, but it is shorter than 16 characters or the PHP sodium extension is not available.', 'routerconfigs'), MESSAGE_LEVEL_ERROR);
+	}
+
 	if (is_error_message()) {
 		header('Location: router-accounts.php?header=false&action=edit&id=' . get_request_var('id'));
 		exit;

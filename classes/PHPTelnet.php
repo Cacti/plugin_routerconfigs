@@ -146,7 +146,7 @@ class PHPTelnet extends PHPShellConnection implements ShellTelnet {
 			$errno  = 0;
 			$errstr = '';
 
-			if ($this->stream = fsockopen($this->ip, 23, $errno, $errstr, $connect_timeout)) {
+			if ($this->stream = fsockopen($this->socketHost($this->ip), 23, $errno, $errstr, $connect_timeout)) {
 				fputs($this->stream, $this->conn1);
 				$this->Sleep();
 

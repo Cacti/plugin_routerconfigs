@@ -232,8 +232,9 @@ abstract class PHPConnection {
 		$this->server = trim((string) ($this->device['ipaddress'] ?? ''));
 
 		// A blank address fails to connect rather than falling back to this
-		// host, so credentials are never sent to an unintended target.
-		if ($this->server !== '' && preg_match('/[^0-9.]/', $this->server)) {
+		// host, so credentials are never sent to an unintended target. An IP
+		// literal, including IPv6, is used as is; only names are resolved.
+		if ($this->server !== '' && filter_var($this->server, FILTER_VALIDATE_IP) === false) {
 			$ip = gethostbyname($this->server);
 
 			if ($ip == $this->server) {
@@ -244,6 +245,18 @@ abstract class PHPConnection {
 		}
 
 		$this->ip = $ip;
+	}
+
+	/**
+	 * Returns a host in the form fsockopen() expects, wrapping an IPv6
+	 * literal in brackets so its colons are not read as a port separator.
+	 *
+	 * @param string $host The host name or IP address.
+	 *
+	 * @return string The host for fsockopen().
+	 */
+	protected function socketHost($host) {
+		return filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) !== false ? "[$host]" : (string) $host;
 	}
 
 	/**
@@ -393,7 +406,7 @@ abstract class PHPConnection {
 
 		$errno  = 0;
 		$errstr = '';
-		$probe  = @fsockopen($this->server, 22, $errno, $errstr, $timeout);
+		$probe  = @fsockopen($this->socketHost($this->server), 22, $errno, $errstr, $timeout);
 
 		if ($probe === false) {
 			$this->Log("WARNING: Unable to reach $this->server:22 within {$timeout} second(s) ($errno: $errstr); skipping device so the backup run can continue");
