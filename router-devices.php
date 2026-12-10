@@ -1173,7 +1173,10 @@ function show_devices() {
 				if (isset($links[$interfaceName])) {
 					[$scheme, $icon, $title] = $links[$interfaceName];
 
-					$cell .= '<a class="hyperLink" href="' . html_escape($scheme . '://' . $row['ipaddress']) . '"><i class="' . $icon . '" title="' . $title . '"></i></a>';
+					// An IPv6 literal needs brackets in a URL authority.
+					$host = filter_var($row['ipaddress'], FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) !== false ? '[' . $row['ipaddress'] . ']' : $row['ipaddress'];
+
+					$cell .= '<a class="hyperLink" href="' . html_escape($scheme . '://' . $host) . '"><i class="' . $icon . '" title="' . $title . '"></i></a>';
 				}
 			}
 

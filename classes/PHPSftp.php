@@ -162,17 +162,16 @@ class PHPSftp extends PHPConnection implements ShellSsh {
 			return false;
 		}
 
-		// Write a new private file and rename it into place, so a link planted
-		// at the destination is replaced instead of followed. tempnam() would
-		// fall back to the system temporary directory.
-		$dir  = dirname($sftp_dest);
-		$temp = is_dir($dir) && is_writable($dir) ? @tempnam($dir, '.sftp-') : false;
+		// Write in a private staging directory and rename the file into place,
+		// so no other user can swap the file or a link at the destination
+		// while it is written.
+		$staging = plugin_routerconfigs_staging_dir(dirname($sftp_dest));
+		$temp    = $staging === false ? false : $staging . DIRECTORY_SEPARATOR . 'incoming';
+		$ok      = $temp !== false && file_put_contents($temp, $contents) === strlen($contents) && @rename($temp, $sftp_dest);
 
-		if ($temp === false || file_put_contents($temp, $contents) !== strlen($contents) || !@rename($temp, $sftp_dest)) {
-			if ($temp !== false) {
-				@unlink($temp);
-			}
+		plugin_routerconfigs_staging_remove($staging);
 
+		if (!$ok) {
 			$this->Log("DEBUG: Failed to write to file '$sftp_dest'");
 
 			return false;

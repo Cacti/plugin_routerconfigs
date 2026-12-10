@@ -865,6 +865,49 @@ function plugin_routerconfigs_valid_address($address) {
 }
 
 /**
+ * Creates a private staging directory (mode 0700, owned by the poller)
+ * inside $parent. The TFTP backup directory is often writable by other
+ * users, who could swap a file for a symbolic link between a check and its
+ * use; inside the staging directory no one else can replace an entry.
+ * mkdir() fails rather than reusing an existing path.
+ *
+ * @param string $parent The directory to create the staging directory in.
+ *
+ * @return string|false The staging directory path, or false on failure.
+ */
+function plugin_routerconfigs_staging_dir($parent) {
+	if (!is_dir($parent) || !is_writable($parent)) {
+		return false;
+	}
+
+	$dir = rtrim($parent, '/' . DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . '.rc-stage-' . bin2hex(random_bytes(8));
+
+	return @mkdir($dir, 0700) ? $dir : false;
+}
+
+/**
+ * Removes a staging directory created by plugin_routerconfigs_staging_dir()
+ * together with the entries left in it.
+ *
+ * @param string|false $dir The staging directory, or false for none.
+ *
+ * @return void
+ */
+function plugin_routerconfigs_staging_remove($dir) {
+	if ($dir === false || !is_dir($dir) || is_link($dir)) {
+		return;
+	}
+
+	foreach (scandir($dir) ?: [] as $entry) {
+		if ($entry !== '.' && $entry !== '..') {
+			@unlink($dir . DIRECTORY_SEPARATOR . $entry);
+		}
+	}
+
+	@rmdir($dir);
+}
+
+/**
  * Resolves a stored backup row to a file path, only when its directory is
  * the configured archive directory or one beneath it and its filename is a
  * single plain file name. The directory and filename come from the
@@ -2021,25 +2064,31 @@ function plugin_routerconfigs_download_config(&$device, $backuptime, $buffer_deb
 	$connection->Log("DEBUG: Checking for valid incoming file at $readname");
 	clearstatcache();
 
-	$file = false;
-	$data = false;
+	$file    = false;
+	$data    = false;
+	$staging = false;
+	$staged  = '';
 
-	if (!file_exists("$readname")) {
+	// Move the upload into a private staging directory before checking and
+	// reading it. The TFTP directory is often writable by others, who could
+	// otherwise swap the file for a link between the check and the read.
+	// rename() moves a link itself rather than its target.
+	if (!file_exists("$readname") && !is_link($readname)) {
 		$connection->Log("ERROR: Failed to find file at $readname");
-	} elseif (is_link($readname)) {
-		// The TFTP directory is often writable by others; never follow a link
-		// planted in place of the device's upload.
-		$connection->Log("ERROR: Refusing to read $readname because it is a symbolic link");
+	} elseif (($staging = plugin_routerconfigs_staging_dir($backuppath)) === false || !@rename($readname, $staged = $staging . '/incoming')) {
+		$connection->Log("ERROR: Failed to move $readname into a private staging directory");
+	} elseif (is_link($staged) || !is_file($staged)) {
+		$connection->Log("ERROR: Refusing to read $readname because it is not a regular file");
 	} else {
-		if (filesize("$readname") > 0) {
+		if (filesize($staged) > 0) {
 			$connection->Log("DEBUG: Attempting to open file at $readname");
-			$file = @fopen("$readname", 'r');
+			$file = @fopen($staged, 'r');
 		}
 
 		if ($file === false) {
 			$connection->Log("ERROR: Failed to open file at $readname");
 		} else {
-			$readsize = filesize("$readname");
+			$readsize = filesize($staged);
 			$data     = $readsize > 0 ? @fread($file, $readsize) : '';
 			@fclose($file);
 
@@ -2049,6 +2098,9 @@ function plugin_routerconfigs_download_config(&$device, $backuptime, $buffer_deb
 		}
 	}
 
+	plugin_routerconfigs_staging_remove($staging);
+	clearstatcache();
+
 	if ($data === false) {
 		$connection->error(7);
 		plugin_routerconfigs_save_error($device['id'], $connection);
@@ -2057,11 +2109,8 @@ function plugin_routerconfigs_download_config(&$device, $backuptime, $buffer_deb
 		return false;
 	}
 
-	@unlink("$readname");
-	clearstatcache();
-
 	if (file_exists("$readname")) {
-		$connection->Log("WARNING: Failed to remove file at $readname");
+		$connection->Log("WARNING: A new file appeared at $readname while the backup was read");
 	}
 
 	if ($devicetype['checkendinconfig'] == 'on' && !plugin_routerconfigs_check_config($data)) {

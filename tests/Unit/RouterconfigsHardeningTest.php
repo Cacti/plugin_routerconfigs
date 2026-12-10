@@ -366,7 +366,7 @@ it('refuses to type a TFTP server holding a newline into the device', function (
 	expect($ssh->error())->toBe(5);
 });
 
-it('receives an internal SCP download through a renamed temporary file', function () {
+it('receives an internal SCP download through a private staging directory', function () {
 	$dir = sys_get_temp_dir() . '/rc-scp-' . uniqid();
 	mkdir($dir);
 	symlink('/etc/hostname', $dir . '/router.cfg');
@@ -389,7 +389,7 @@ it('receives an internal SCP download through a renamed temporary file', functio
 
 	$scp->test_ok = false;
 	expect($scp->Download('other.cfg', $dir . '/'))->toBeFalse();
-	expect(glob($dir . '/.scp-*'))->toBe([]);
+	expect(glob($dir . '/.rc-stage-*'))->toBe([]);
 
 	// No writable destination directory.
 	expect($scp->Download('router.cfg', $dir . '/missing/'))->toBeFalse();
@@ -536,4 +536,33 @@ it('skips a device whose SSH port cannot be reached within the timeout', functio
 	} finally {
 		restore_error_handler();
 	}
+});
+
+it('creates private staging directories and removes them with their contents', function () {
+	$parent = sys_get_temp_dir() . '/rc-stage-parent-' . uniqid();
+	mkdir($parent);
+
+	$dir = plugin_routerconfigs_staging_dir($parent);
+
+	expect($dir)->toStartWith($parent . DIRECTORY_SEPARATOR . '.rc-stage-');
+	expect(fileperms($dir) & 0777)->toBe(0700);
+
+	file_put_contents($dir . '/incoming', 'x');
+	symlink('/etc/hostname', $dir . '/link');
+
+	plugin_routerconfigs_staging_remove($dir);
+
+	expect(is_dir($dir))->toBeFalse();
+	expect(file_exists('/etc/hostname') || !is_link('/etc/hostname'))->toBeTrue();
+
+	// A missing parent cannot hold one; removing nothing or a link is a no-op.
+	expect(plugin_routerconfigs_staging_dir($parent . '/missing'))->toBeFalse();
+	plugin_routerconfigs_staging_remove(false);
+
+	symlink(sys_get_temp_dir(), $parent . '/.rc-stage-link');
+	plugin_routerconfigs_staging_remove($parent . '/.rc-stage-link');
+	expect(is_link($parent . '/.rc-stage-link'))->toBeTrue();
+
+	unlink($parent . '/.rc-stage-link');
+	rmdir($parent);
 });

@@ -252,9 +252,10 @@ class PHPSsh extends PHPShellConnection implements ShellSsh {
 	}
 
 	/**
-	 * Writes $data to $destination through a temporary file in the same
-	 * directory, so the destination only ever holds the whole of $data. The
-	 * temporary file is removed if anything fails.
+	 * Writes $data to $destination through a file in a private staging
+	 * directory (see plugin_routerconfigs_staging_dir()) beside it, renamed
+	 * into place, so the destination only ever holds the whole of $data. The
+	 * staging directory is removed afterwards.
 	 *
 	 * @param string $data        The captured configuration.
 	 * @param string $destination The incoming file to create.
@@ -262,25 +263,20 @@ class PHPSsh extends PHPShellConnection implements ShellSsh {
 	 * @return bool True if $destination now holds all of $data.
 	 */
 	protected function writeCapture($data, $destination) {
-		$dir = dirname($destination);
+		// Write in a private staging directory and rename the file into place,
+		// so no other user can swap the file or a link at the destination.
+		$staging = plugin_routerconfigs_staging_dir(dirname($destination));
 
-		if (!is_dir($dir) || !is_writable($dir)) {
+		if ($staging === false) {
 			return false;
 		}
 
-		$temp = @tempnam($dir, '.capture-');
+		$temp = $staging . DIRECTORY_SEPARATOR . 'incoming';
+		$ok   = @file_put_contents($temp, $data) === strlen($data) && @rename($temp, $destination);
 
-		if ($temp === false) {
-			return false;
-		}
+		plugin_routerconfigs_staging_remove($staging);
 
-		if (@file_put_contents($temp, $data) !== strlen($data) || !@rename($temp, $destination)) {
-			@unlink($temp);
-
-			return false;
-		}
-
-		return true;
+		return $ok;
 	}
 
 	/**

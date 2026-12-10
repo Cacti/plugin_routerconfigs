@@ -122,7 +122,7 @@ function routerconfigs_test_capture_dir(): string {
 }
 
 function routerconfigs_test_capture_cleanup(string $dir): void {
-	foreach (array_merge(glob($dir . '*') ?: [], glob($dir . '.capture-*') ?: []) as $file) {
+	foreach (array_merge(glob($dir . '*') ?: [], glob($dir . '.rc-stage-*') ?: []) as $file) {
 		is_dir($file) ? rmdir($file) : unlink($file);
 	}
 
@@ -174,7 +174,7 @@ it('saves the capture command output as the incoming file', function () {
 	expect($ssh->Download('edge1', $dir))->toBeTrue();
 	expect($ssh->test_commands)->toBe(['/export']);
 	expect(file_get_contents($dir . 'edge1'))->toBe("# by RouterOS 7.15\n/system identity\nset name=edge1\n");
-	expect(glob($dir . '.capture-*'))->toBe([]);
+	expect(glob($dir . '.rc-stage-*'))->toBe([]);
 
 	routerconfigs_test_capture_cleanup($dir);
 });
@@ -218,7 +218,7 @@ it('leaves no incoming file or temporary file behind when the file cannot be put
 
 	expect($result)->toBeFalse();
 	expect(is_dir($dir . 'edge1'))->toBeTrue();
-	expect(glob($dir . '.capture-*'))->toBe([]);
+	expect(glob($dir . '.rc-stage-*'))->toBe([]);
 
 	routerconfigs_test_capture_cleanup($dir);
 });
@@ -374,7 +374,7 @@ it('rejects failed commands even with enough stdout to pass backup size validati
 	expect(is_resource($ssh->test_channel))->toBeFalse();
 	expect(is_resource($ssh->test_stderr))->toBeFalse();
 	expect(glob($dir . '*'))->toBe([]);
-	expect(glob($dir . '.capture-*'))->toBe([]);
+	expect(glob($dir . '.rc-stage-*'))->toBe([]);
 	expect(implode("\n", $ssh->test_log))->toContain('did not complete successfully');
 
 	routerconfigs_test_capture_cleanup($dir);
