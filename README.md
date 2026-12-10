@@ -96,8 +96,9 @@ $routerconfigs_secret_key = 'a long random value, at least 16 characters';
 
 Keep a copy of the key with your Cacti backups: credentials encrypted with it
 cannot be read without it. Existing credentials are re-encrypted the next time
-a backup uses them, or when the account is saved. Without a key, credentials
-keep the earlier reversible encoding.
+a backup uses them, or when a new password or enable password is entered for
+the account; saving an account with those fields blank keeps the stored values
+as they are. Without a key, credentials keep the earlier reversible encoding.
 
 With those global settings in place, you will then need to - Create a device
 type - Create an authentication account - Create a device

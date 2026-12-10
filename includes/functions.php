@@ -2064,7 +2064,7 @@ function plugin_routerconfigs_download_config(&$device, $backuptime, $buffer_deb
 			if ($result === RCONFIG_CONNECT_HOSTKEY_FAILED) {
 				$fail_msg = __("ERROR: SSH host key verification failed for Device '%s'; refusing to send credentials or fall back to Telnet", $device['hostname'], 'routerconfigs');
 			} else {
-				$fail_msg = __("ERROR: SSH connection failed for Device '%s'; Telnet fallback is disabled while SSH host key verification is enabled", $device['hostname'], 'routerconfigs');
+				$fail_msg = __("ERROR: SSH connection failed for Device '%s'; it is not retried over Telnet unless 'Allow Telnet Fallback' is checked and 'Verify SSH Host Keys' is unchecked", $device['hostname'], 'routerconfigs');
 			}
 
 			plugin_routerconfigs_save_error($device['id'], null, $fail_msg);
