@@ -570,3 +570,27 @@ it('creates private staging directories and removes them with their contents', f
 	unlink($parent . '/.rc-stage-link');
 	rmdir($parent);
 });
+it('keeps dated and per-device archive folders inside the archive and out of the Cacti directory', function () {
+	$archive = sys_get_temp_dir() . '/rc-dest-' . uniqid();
+	$outside = sys_get_temp_dir() . '/rc-dest-out-' . uniqid();
+	mkdir($archive);
+	mkdir($outside);
+	symlink($outside, $archive . '/escape');
+
+	$root = realpath($archive) . DIRECTORY_SEPARATOR;
+
+	expect(plugin_routerconfigs_archive_dir_contained($archive . '/2026-12-10/router1/', $root))->toBeTrue();
+	expect(plugin_routerconfigs_archive_dir_contained($archive . '/escape/router1/', $root))->toBeFalse();
+	expect(plugin_routerconfigs_archive_dir_contained($outside . '/router1/', $root))->toBeFalse();
+
+	// An archive root above Cacti must not reach into the Cacti directory.
+	$base  = realpath($GLOBALS['config']['base_path']);
+	$above = dirname($base) . DIRECTORY_SEPARATOR;
+
+	expect(plugin_routerconfigs_archive_dir_contained($base . '/plugins/router1/', $above))->toBeFalse();
+	expect(plugin_routerconfigs_archive_dir_contained(dirname($base) . '/rc-missing-' . uniqid() . '/router1', $above))->toBeTrue();
+
+	unlink($archive . '/escape');
+	rmdir($archive);
+	rmdir($outside);
+});

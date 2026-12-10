@@ -816,6 +816,33 @@ function plugin_routerconfigs_archive_root() {
 }
 
 /**
+ * Whether a backup destination directory lies inside the archive root and
+ * outside the Cacti directory, following symbolic links. The destination
+ * may not exist yet, so its deepest existing ancestor is checked, and the
+ * caller checks again once the directory has been created. This covers the
+ * dated and per-device folders added below the archive root, which could
+ * otherwise reach the web server's directory or follow a link out.
+ *
+ * @param string $path The destination directory.
+ * @param string $root The archive root from plugin_routerconfigs_archive_root().
+ *
+ * @return bool True when the destination is contained.
+ */
+function plugin_routerconfigs_archive_dir_contained($path, $root) {
+	$check = rtrim((string) $path, '/' . DIRECTORY_SEPARATOR);
+
+	while (!file_exists($check) && dirname($check) !== $check) {
+		$check = dirname($check);
+	}
+
+	$real = realpath($check);
+
+	return $real !== false
+		&& str_starts_with(rtrim($real, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR, $root)
+		&& !plugin_routerconfigs_in_webroot($real);
+}
+
+/**
  * Whether a directory is the Cacti installation directory or lies beneath
  * it, where the web server could serve its files without a login. The TFTP
  * backup and archive directories hold device configurations, and a TFTP
@@ -1893,9 +1920,10 @@ function plugin_routerconfigs_download_config(&$device, $backuptime, $buffer_deb
 	}
 
 	$backuppath  = plugin_routerconfigs_dir(trim((string) read_config_option('routerconfigs_backup_path')));
-	$archivepath = plugin_routerconfigs_archive_root();
+	$archiveroot = plugin_routerconfigs_archive_root();
+	$archivepath = $archiveroot;
 
-	if ($archivepath === false) {
+	if ($archiveroot === false) {
 		$fail_msg = __('ERROR: The Archive Path is not set, not an absolute path, not a directory, or inside the Cacti directory', 'routerconfigs');
 		plugin_routerconfigs_save_error($device['id'], null, $fail_msg);
 		plugin_routerconfigs_log($fail_msg);
@@ -2208,14 +2236,20 @@ function plugin_routerconfigs_download_config(&$device, $backuptime, $buffer_deb
 	if (strlen($data) > 100) {
 		$connection->Log("DEBUG: Checking backup directory exists: $archivepath");
 
-		if (!is_dir("$archivepath")) {
+		// The dated and per-device folders must stay inside the archive root
+		// and outside the Cacti directory, checked before and after creation.
+		$contained = plugin_routerconfigs_archive_dir_contained($archivepath, $archiveroot);
+
+		if ($contained && !is_dir("$archivepath")) {
 			$connection->Log("DEBUG: Creating backup directory: $archivepath");
 			@mkdir("$archivepath", 0770, true);
 		}
 
 		$file = false;
 
-		if (!is_dir("$archivepath")) {
+		if (!$contained || !plugin_routerconfigs_archive_dir_contained($archivepath, $archiveroot)) {
+			$connection->Log("ERROR: Backup directory $archivepath is outside the Archive Path or inside the Cacti directory");
+		} elseif (!is_dir("$archivepath")) {
 			$connection->Log("ERROR: Failed to create backup directory: $archivepath");
 		} else {
 			$date     = date('Y-m-d-Hi');
