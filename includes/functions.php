@@ -841,8 +841,9 @@ function plugin_routerconfigs_in_webroot($path) {
 }
 
 /**
- * Checks a device address or TFTP server value: a host name, IPv4 or IPv6
- * address made only of letters, digits, '.', ':', '-' and '_', at most 128
+ * Checks a device address or TFTP server value: an IPv4 or IPv6 literal
+ * (including compressed forms such as '::1'), or a host name made only of
+ * letters, digits, '.', ':', '-' and '_', at most 128
  * characters. The values are connected to and typed into device commands,
  * so whitespace and control characters such as a newline are refused.
  *
@@ -851,7 +852,16 @@ function plugin_routerconfigs_in_webroot($path) {
  * @return bool True when the value is a usable address.
  */
 function plugin_routerconfigs_valid_address($address) {
-	return is_string($address) && strlen($address) <= 128 && preg_match('/^[A-Za-z0-9][A-Za-z0-9.:_-]*$/D', $address) === 1;
+	if (!is_string($address) || strlen($address) > 128) {
+		return false;
+	}
+
+	// IP literals, including compressed IPv6 such as '::1', are always valid.
+	if (filter_var($address, FILTER_VALIDATE_IP) !== false) {
+		return true;
+	}
+
+	return preg_match('/^[A-Za-z0-9][A-Za-z0-9.:_-]*$/D', $address) === 1;
 }
 
 /**
@@ -2289,20 +2299,22 @@ function plugin_routerconfigs_retrieve_account($device) {
 
 				// Re-store a legacy encoded value encrypted once a key is set.
 				if ($info[$column] !== '' && !str_starts_with($stored, RCONFIG_SECRET_PREFIX) && plugin_routerconfigs_secret_key() !== false) {
-					$upgrade[$column] = plugin_routerconfigs_encode($info[$column]);
+					$upgrade[$column] = [plugin_routerconfigs_encode($info[$column]), $stored];
 				}
 			} else {
 				$info[$column] = '';
 			}
 		}
 
+		// Only replace the value that was read, so an account edited in the
+		// meantime keeps its new credential.
 		$update = [
-			'password' => 'UPDATE plugin_routerconfigs_accounts SET password = ? WHERE id = ?',
-			'enablepw' => 'UPDATE plugin_routerconfigs_accounts SET enablepw = ? WHERE id = ?',
+			'password' => 'UPDATE plugin_routerconfigs_accounts SET password = ? WHERE id = ? AND password = ?',
+			'enablepw' => 'UPDATE plugin_routerconfigs_accounts SET enablepw = ? WHERE id = ? AND enablepw = ?',
 		];
 
-		foreach ($upgrade as $column => $value) {
-			db_execute_prepared($update[$column], [$value, $info['id']]);
+		foreach ($upgrade as $column => [$value, $stored]) {
+			db_execute_prepared($update[$column], [$value, $info['id'], $stored]);
 		}
 
 		return $info;

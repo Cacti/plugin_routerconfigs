@@ -336,7 +336,7 @@ it('refuses backup and archive directories inside the Cacti directory', function
 });
 
 it('accepts only host names and IP addresses as device and TFTP addresses', function () {
-	foreach (['192.0.2.1', 'router-1.example.net', 'fe80::1', 'core_sw'] as $good) {
+	foreach (['192.0.2.1', 'router-1.example.net', 'fe80::1', 'core_sw', '::1', '::ffff:192.0.2.9'] as $good) {
 		expect(plugin_routerconfigs_valid_address($good))->toBeTrue();
 	}
 
@@ -447,9 +447,12 @@ it('re-stores legacy account credentials encrypted when they are next used', fun
 		$updates = array_values(array_filter($GLOBALS['__test_db_calls'], fn ($call) => $call['fn'] === 'db_execute_prepared'));
 
 		expect($updates)->toHaveCount(1);
-		expect($updates[0]['sql'])->toContain('SET password = ?');
+		expect($updates[0]['sql'])->toContain('SET password = ? WHERE id = ? AND password = ?');
 		expect($updates[0]['params'][0])->toStartWith(RCONFIG_SECRET_PREFIX);
 		expect($updates[0]['params'][1])->toBe(4);
+
+		// Only the value that was read is replaced, so a concurrent edit wins.
+		expect($updates[0]['params'][2])->toBe($legacy);
 	} finally {
 		unset($GLOBALS['routerconfigs_secret_key']);
 	}
