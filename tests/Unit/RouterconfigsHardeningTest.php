@@ -18,9 +18,23 @@ beforeEach(function () {
 	$GLOBALS['__test_db_calls']  = [];
 });
 
-foreach (['top_header', 'bottom_footer', 'form_alternate_row', 'html_end_box'] as $rc_ui_stub) {
-	if (!function_exists($rc_ui_stub)) {
-		eval("function $rc_ui_stub() {}");
+if (!function_exists('top_header')) {
+	function top_header() {
+	}
+}
+
+if (!function_exists('bottom_footer')) {
+	function bottom_footer() {
+	}
+}
+
+if (!function_exists('form_alternate_row')) {
+	function form_alternate_row($row_id = '', $light = false, $disabled = false) {
+	}
+}
+
+if (!function_exists('html_end_box')) {
+	function html_end_box($trailing_br = true, $div = false) {
 	}
 }
 

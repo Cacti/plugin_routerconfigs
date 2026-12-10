@@ -1157,13 +1157,16 @@ function show_devices() {
 			}
 
 			// Loop through the interfaces left
-			foreach ($interfaces as $interfaceName) {
-				if ($interfaceName == 'ShellSsh') {
-					$cell .= '<a class="hyperLink" href="' . html_escape('ssh://' . $row['ipaddress']) . '"><i class="fa fa-crosshairs" title="' . __esc('Connect via SSH', 'routerconfigs') . '"></i></a>';
-				}
+			$links = [
+				'ShellSsh'    => ['ssh', 'fa fa-crosshairs', __esc('Connect via SSH', 'routerconfigs')],
+				'ShellTelnet' => ['telnet', 'fa fa-cloud deviceRecovering', __esc('Connect via Telnet', 'routerconfigs')],
+			];
 
-				if ($interfaceName == 'ShellTelnet') {
-					$cell .= '<a class="hyperLink" href="' . html_escape('telnet://' . $row['ipaddress']) . '"><i class="fa fa-cloud deviceRecovering" title="' . __esc('Connect via Telnet', 'routerconfigs') . '"></i></a>';
+			foreach ($interfaces as $interfaceName) {
+				if (isset($links[$interfaceName])) {
+					[$scheme, $icon, $title] = $links[$interfaceName];
+
+					$cell .= '<a class="hyperLink" href="' . html_escape($scheme . '://' . $row['ipaddress']) . '"><i class="' . $icon . '" title="' . $title . '"></i></a>';
 				}
 			}
 
