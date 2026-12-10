@@ -594,3 +594,41 @@ it('keeps dated and per-device archive folders inside the archive and out of the
 	rmdir($archive);
 	rmdir($outside);
 });
+it('publishes an SFTP download through a private staging directory', function () {
+	$dir = sys_get_temp_dir() . '/rc-sftp-' . uniqid();
+	mkdir($dir);
+	symlink('/etc/hostname', $dir . '/router.cfg');
+
+	$sftp = new class (['configfile' => '/cfg/startup'], ['id' => 1, 'ipaddress' => '192.0.2.1'], 'user', 'pass', '') extends PHPSftp {
+		public $test_contents = "hostname r1\n";
+
+		protected function sftpRead($source) {
+			return $this->test_contents;
+		}
+
+		function Log($message) {
+		}
+	};
+
+	// A link planted at the destination is replaced, and only the poller can read the file.
+	expect($sftp->Download('router.cfg', $dir . '/'))->toBeTrue();
+	expect(is_link($dir . '/router.cfg'))->toBeFalse();
+	expect(file_get_contents($dir . '/router.cfg'))->toBe("hostname r1\n");
+	expect(fileperms($dir . '/router.cfg') & 0777)->toBe(0600);
+
+	// Nothing read, or nowhere to write: fail without leaving staging behind.
+	$sftp->test_contents = '';
+	expect($sftp->Download('empty.cfg', $dir . '/'))->toBeFalse();
+
+	$sftp->test_contents = false;
+	expect($sftp->Download('failed.cfg', $dir . '/'))->toBeFalse();
+
+	$sftp->test_contents = "hostname r1\n";
+	expect($sftp->Download('router.cfg', $dir . '/missing/'))->toBeFalse();
+
+	expect(glob($dir . '/.rc-stage-*'))->toBe([]);
+	expect(file_exists($dir . '/empty.cfg') || file_exists($dir . '/failed.cfg'))->toBeFalse();
+
+	unlink($dir . '/router.cfg');
+	rmdir($dir);
+});

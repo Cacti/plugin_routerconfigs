@@ -134,34 +134,13 @@ class PHPSftp extends PHPConnection implements ShellSsh {
 
 		$this->Log("DEBUG: Attempting to download '$sftp_source' to '$sftp_dest'");
 
-		$sftp = @ssh2_sftp($this->connection);
-
-		if (!$sftp) {
-			$this->Log('DEBUG: Failed to initialise SFTP subsystem');
-
-			return false;
-		}
-
-		$sftpfile = 'ssh2.sftp://' . intval($sftp) . $sftp_source;
-
-		$stream = fopen($sftpfile, 'r');
-
-		if (!is_resource($stream)) {
-			$this->Log("DEBUG: Failed to open stream to file '$sftpfile'");
-
-			return false;
-		}
-
-		$contents = stream_get_contents($stream);
-
-		fclose($stream);
+		$contents = $this->sftpRead($sftp_source);
 
 		if ($contents === false || $contents === '') {
-			$this->Log("DEBUG: Failed to download file '$sftpfile'");
+			$this->Log("DEBUG: Failed to download file '$sftp_source'");
 
 			return false;
 		}
-
 		// Write in a private staging directory and rename the file into place,
 		// so no other user can swap the file or a link at the destination
 		// while it is written.
@@ -180,6 +159,39 @@ class PHPSftp extends PHPConnection implements ShellSsh {
 		return true;
 	}
 
+	/**
+	 * Reads a remote file through the ssh2.sftp:// stream wrapper on the
+	 * current SSH connection. Kept apart from Download() so the local write
+	 * can be exercised without the ssh2 extension.
+	 *
+	 * @param string $source The remote file path.
+	 *
+	 * @return string|false The file contents, or false on failure.
+	 */
+	protected function sftpRead($source) {
+		$sftp = @ssh2_sftp($this->connection);
+
+		if (!$sftp) {
+			$this->Log('DEBUG: Failed to initialise SFTP subsystem');
+
+			return false;
+		}
+
+		$sftpfile = 'ssh2.sftp://' . intval($sftp) . $source;
+		$stream   = @fopen($sftpfile, 'r');
+
+		if (!is_resource($stream)) {
+			$this->Log("DEBUG: Failed to open stream to file '$sftpfile'");
+
+			return false;
+		}
+
+		$contents = stream_get_contents($stream);
+
+		fclose($stream);
+
+		return $contents;
+	}
 	/**
 	 * Translates a Connect()/Download() numeric result code into a
 	 * human-readable error message, recording the code on $this->error.
