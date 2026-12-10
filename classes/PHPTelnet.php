@@ -136,7 +136,9 @@ class PHPTelnet extends PHPShellConnection implements ShellTelnet {
 		$this->Log('Disconnect()');
 		$this->Disconnect();
 
-		if (strlen($this->ip)) {
+		if (!strlen($this->ip)) {
+			$rv = 2;
+		} else {
 			$connect_timeout = $this->connectTimeout();
 
 			$this->Log("Attempting to open socket to $this->ip:23 (connect timeout {$connect_timeout}s)");
@@ -235,7 +237,7 @@ class PHPTelnet extends PHPShellConnection implements ShellTelnet {
 				$r = '';
 
 				$this->Sleep();
-				$this->GetResponse($r);
+				$this->GetResponse($r, $this->pass);
 
 				// A device that stops at a post-login menu has no CLI prompt yet,
 				// so answer the configured prompts here, before deciding the

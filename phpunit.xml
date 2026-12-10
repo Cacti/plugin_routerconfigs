@@ -29,6 +29,7 @@
         <include>
             <file>setup.php</file>
             <file>classes/PHPSsh.php</file>
+            <file>classes/PHPScp.php</file>
             <file>classes/PHPConnection.php</file>
             <file>classes/PHPShellConnection.php</file>
             <file>includes/functions.php</file>

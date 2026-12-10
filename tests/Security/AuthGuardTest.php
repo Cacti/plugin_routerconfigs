@@ -10,8 +10,10 @@
 describe('auth guard presence in routerconfigs', function () {
 	it('includes auth.php or global.php in all UI entry points', function () {
 		$uiFiles = [
+		'includes/devices.php',
 		'includes/functions.php',
 		'router-accounts.php',
+		'router-backups.php',
 		'router-compare.php',
 		'router-devices.php',
 		'router-devtypes.php',
@@ -53,8 +55,10 @@ describe('auth guard presence in routerconfigs', function () {
 
 	it('validates numeric IDs from request variables before DB queries', function () {
 		$uiFiles = [
+		'includes/devices.php',
 		'includes/functions.php',
 		'router-accounts.php',
+		'router-backups.php',
 		'router-compare.php',
 		'router-devices.php',
 		'router-devtypes.php',

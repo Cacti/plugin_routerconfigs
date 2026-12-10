@@ -77,6 +77,11 @@ function display_tabs() {
 		load_current_session_value('tab', 'sess_rc_tabs', 'devices');
 		$current_tab = get_nfilter_request_var('tab');
 	}
+
+	if (!array_key_exists((string) $current_tab, $tabs)) {
+		$current_tab = 'devices';
+	}
+
 	$header_label = __('Technical Support [ %s ]', $tabs[$current_tab], 'routerconfigs');
 
 	if (cacti_sizeof($tabs)) {
@@ -484,7 +489,14 @@ function plugin_routerconfigs_retention() {
 
 	if (!is_dir($backuppath) || strlen($backuppath) < 2) {
 		plugin_routerconfigs_log(__('ERROR: Backup Path is not set or is not a directory', 'routerconfigs'));
-		exit;
+
+		return;
+	}
+
+	if (plugin_routerconfigs_archive_root() === false) {
+		plugin_routerconfigs_log(__('ERROR: Archive Path is not set, not an absolute path, or not a directory; skipping retention', 'routerconfigs'));
+
+		return;
 	}
 
 	$retention_days = array_keys($rc_schedules_retention);
@@ -520,9 +532,13 @@ function plugin_routerconfigs_retention() {
 		$ids = [];
 
 		foreach ($backups as $backup) {
-			$dir      = $backup['directory'];
-			$filename = $backup['filename'];
-			@unlink("$dir/$filename");
+			$path = plugin_routerconfigs_backup_path($backup);
+
+			if ($path === false) {
+				plugin_routerconfigs_log(__('WARNING: Backup id %s is not inside the Archive Path; its file was not removed', $backup['id'], 'routerconfigs'));
+			} elseif (is_file($path)) {
+				@unlink($path);
+			}
 
 			$ids[] = $backup['id'];
 		}
@@ -577,27 +593,68 @@ function plugin_routerconfigs_check_config($data) {
 function plugin_routerconfigs_start($force = false, $simulate = false) {
 	global $config;
 
-	$running = db_fetch_cell_prepared('SELECT value FROM settings WHERE name = ?', ['plugin_routerconfigs_running']);
-
-	if ($running == 1) {
-		$running = time();
-		db_execute_prepared('REPLACE INTO settings (name, value) VALUES (?, ?)', ['plugin_routerconfigs_running', $running]);
+	if (plugin_routerconfigs_acquire_lock($force || $simulate, time())) {
+		return;
 	}
 
-	if ($running < time() - 7200 || $force || $simulate) {
-		$running = time();
+	// Another run holds the lock; exit() cannot be exercised in-process.
+	// @codeCoverageIgnoreStart
+	$running  = (int) db_fetch_cell_prepared('SELECT value FROM settings WHERE name = ?', ['plugin_routerconfigs_running']);
+	$datetime = new DateTime();
+	$datetime->setTimestamp($running);
+	cacti_log(__('WARN: Backup already running since %s',$datetime->format('Y-m-d H:i:s'),'routerconfigs'), !$config['is_web'],'RCONFIG');
+	exit();
+	// @codeCoverageIgnoreEnd
+}
 
-		db_execute_prepared('REPLACE INTO settings (name, value) VALUES (?, ?)', ['plugin_routerconfigs_running', $running]);
+/**
+ * Claims the backup run lock held in the 'settings' table. The lock is
+ * free when its timestamp is older than 2 hours; a legacy value of 1 is
+ * first converted to the current time, so it still counts as running.
+ * Claiming is a single conditional UPDATE, so two runs starting at the
+ * same moment cannot both take the lock. Called from
+ * plugin_routerconfigs_start().
+ *
+ * @param bool $force Whether to take the lock even if another run holds
+ *                    it (a forced or simulated run).
+ * @param int  $now   The current Unix time.
+ *
+ * @return bool True if this run now holds the lock.
+ *
+ * @global array $config Cacti global configuration array; used to
+ *                       determine whether to also print (vs. only log)
+ *                       status messages.
+ */
+function plugin_routerconfigs_acquire_lock($force, $now) {
+	global $config;
 
-		$datetime = new DateTime();
-		$datetime->setTimestamp($running);
-		cacti_log(__('STATS: Backup now running since %s',$datetime->format('Y-m-d H:i:s'),'routerconfigs'), !$config['is_web'],'RCONFIG');
+	db_execute_prepared('INSERT IGNORE INTO settings (name, value) VALUES (?, ?)', ['plugin_routerconfigs_running', 0]);
+
+	if ($force) {
+		db_execute_prepared('UPDATE settings SET value = ? WHERE name = ?', [$now, 'plugin_routerconfigs_running']);
 	} else {
-		$datetime = new DateTime();
-		$datetime->setTimestamp($running);
-		cacti_log(__('WARN: Backup already running since %s',$datetime->format('Y-m-d H:i:s'),'routerconfigs'), !$config['is_web'],'RCONFIG');
-		exit();
+		db_execute_prepared('UPDATE settings
+			SET value = ?
+			WHERE name = ?
+			AND value = ?',
+			[$now, 'plugin_routerconfigs_running', '1']);
+
+		db_execute_prepared('UPDATE settings
+			SET value = ?
+			WHERE name = ?
+			AND CAST(value AS UNSIGNED) < ?',
+			[$now, 'plugin_routerconfigs_running', $now - 7200]);
+
+		if (db_affected_rows() < 1) {
+			return false;
+		}
 	}
+
+	$datetime = new DateTime();
+	$datetime->setTimestamp($now);
+	cacti_log(__('STATS: Backup now running since %s',$datetime->format('Y-m-d H:i:s'),'routerconfigs'), !$config['is_web'],'RCONFIG');
+
+	return true;
 }
 
 /**
@@ -654,7 +711,7 @@ function plugin_routerconfigs_dir($dir) {
 function plugin_routerconfigs_safe_name($name) {
 	$name = (string) $name;
 
-	if ($name === '' || $name === '.' || $name === '..') {
+	if ($name === '' || $name[0] === '.' || str_contains($name, '..')) {
 		return false;
 	}
 
@@ -734,6 +791,116 @@ function plugin_routerconfigs_backup_filename($hostname) {
 	}
 
 	return plugin_routerconfigs_safe_name($hostname);
+}
+
+/**
+ * Returns the configured archive directory, the root every stored backup
+ * lives under, or false when it is unset, relative, or not an existing
+ * directory. A relative or empty value would otherwise be resolved against
+ * the current working directory, such as Cacti's web root.
+ *
+ * @return string|false The resolved archive directory with a trailing
+ *                      separator, or false when it is not usable.
+ */
+function plugin_routerconfigs_archive_root() {
+	$path = trim((string) read_config_option('routerconfigs_archive_path'));
+
+	$resolved = strlen($path) >= 2 && preg_match('~^(/|[A-Za-z]:[\\\\/])~', $path) && is_dir($path) ? realpath($path) : false;
+
+	if ($resolved === false) {
+		return false;
+	}
+
+	return rtrim($resolved, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
+}
+
+/**
+ * Resolves a stored backup row to a file path, only when its directory is
+ * the configured archive directory or one beneath it and its filename is a
+ * single plain file name. The directory and filename come from the
+ * plugin_routerconfigs_backups table, so they are checked again before a
+ * backup is read or removed. The file itself does not need to exist.
+ *
+ * @param array $backup A backup row with 'directory' and 'filename'.
+ *
+ * @return string|false The contained file path, or false when the row is
+ *                      incomplete or points outside the archive directory.
+ */
+function plugin_routerconfigs_backup_path(array $backup) {
+	if (!isset($backup['directory']) || !isset($backup['filename'])) {
+		return false;
+	}
+
+	$root     = plugin_routerconfigs_archive_root();
+	$filename = plugin_routerconfigs_safe_name($backup['filename']);
+
+	if ($root === false || $filename === false) {
+		return false;
+	}
+
+	$dir = realpath((string) $backup['directory']);
+
+	if ($dir === false || !is_dir($dir)) {
+		return false;
+	}
+
+	$dir = rtrim($dir, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
+
+	if (!str_starts_with($dir, $root)) {
+		return false;
+	}
+
+	$path     = $dir . $filename;
+	$resolved = realpath($path);
+
+	// A symlink inside the archive must not lead back out of it.
+	if ($resolved !== false && !str_starts_with($resolved, $root)) {
+		return false;
+	}
+
+	return $path;
+}
+
+/**
+ * Whether the current request was sent with the POST method. Pages call
+ * this before a state-changing action, since Cacti's CSRF check only covers
+ * POST requests.
+ *
+ * @return bool True for a POST request.
+ */
+function plugin_routerconfigs_is_post() {
+	return ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST';
+}
+
+/**
+ * Returns a usable rows-per-page value for a list page. A value below 1,
+ * such as the -1 'Default' choice or a crafted 0, falls back to Cacti's
+ * 'num_rows_table' setting, and then to 30.
+ *
+ * @param mixed $rows The requested rows per page.
+ *
+ * @return int The rows per page, at least 1.
+ */
+function plugin_routerconfigs_page_rows($rows) {
+	$rows = (int) $rows;
+
+	if ($rows < 1) {
+		$rows = (int) read_config_option('num_rows_table');
+	}
+
+	return $rows < 1 ? 30 : $rows;
+}
+
+/**
+ * Returns a usable page number for a list page, at least 1, so the
+ * LIMIT offset can never be negative.
+ *
+ * @param mixed $page The requested page number.
+ *
+ * @return int The page number.
+ */
+function plugin_routerconfigs_page_number($page) {
+	return max(1, (int) $page);
 }
 
 /**
@@ -1403,36 +1570,25 @@ function plugin_routerconfigs_config_unified_diff(array $lines1, array $lines2, 
 }
 
 /**
- * Safely reads a stored backup file's contents, validating that the
- * resolved path stays within the backup's recorded directory (the same
- * containment check the Compare page uses) so a crafted directory/filename
- * cannot escape it.
+ * Safely reads a stored backup file's contents, only when the backup's
+ * directory lies within the configured archive directory and the resolved
+ * file stays inside it (see plugin_routerconfigs_backup_path()), so a
+ * crafted directory/filename cannot read another file.
  *
  * @param array $backup A backup row with 'directory' and 'filename'.
  *
  * @return string|false The file contents, or false when the row is
- *                      incomplete, the path escapes its directory, or the
- *                      file cannot be read.
+ *                      incomplete, the path escapes the archive directory,
+ *                      or the file cannot be read.
  */
 function plugin_routerconfigs_read_backup_file(array $backup) {
-	if (!isset($backup['directory']) || !isset($backup['filename'])) {
+	$path = plugin_routerconfigs_backup_path($backup);
+
+	if ($path === false || !is_file($path)) {
 		return false;
 	}
 
-	$dir      = plugin_routerconfigs_dir($backup['directory']);
-	$filepath = $dir . basename($backup['filename']);
-	$resolved = realpath($filepath);
-	$basedir  = realpath($dir);
-
-	if ($basedir === false || $resolved === false) {
-		return false;
-	}
-
-	if (!str_starts_with($resolved, rtrim($basedir, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR)) {
-		return false;
-	}
-
-	$content = @file_get_contents($resolved);
+	$content = @file_get_contents($path);
 
 	return $content === false ? false : $content;
 }
@@ -1605,7 +1761,7 @@ function plugin_routerconfigs_download_config(&$device, $backuptime, $buffer_deb
 		[$t_last, $t_next, $device['id']]);
 
 	$info    = plugin_routerconfigs_retrieve_account($device['id']);
-	$dir     = trim($device['directory']);
+	$dir     = trim((string) ($device['directory'] ?? ''));
 	$ip      = $device['ipaddress'];
 
 	if ($info === false) {
@@ -1616,8 +1772,16 @@ function plugin_routerconfigs_download_config(&$device, $backuptime, $buffer_deb
 		return false;
 	}
 
-	$backuppath  = plugin_routerconfigs_dir(trim(read_config_option('routerconfigs_backup_path')));
-	$archivepath = plugin_routerconfigs_dir(trim(read_config_option('routerconfigs_archive_path')));
+	$backuppath  = plugin_routerconfigs_dir(trim((string) read_config_option('routerconfigs_backup_path')));
+	$archivepath = plugin_routerconfigs_archive_root();
+
+	if ($archivepath === false) {
+		$fail_msg = __('ERROR: The Archive Path is not set, not an absolute path, or not a directory', 'routerconfigs');
+		plugin_routerconfigs_save_error($device['id'], null, $fail_msg);
+		plugin_routerconfigs_log($fail_msg);
+
+		return false;
+	}
 
 	$filename = plugin_routerconfigs_backup_filename($device['hostname']);
 
@@ -1876,15 +2040,18 @@ function plugin_routerconfigs_download_config(&$device, $backuptime, $buffer_deb
 			}
 
 			if (preg_match('~^(host|set system )name ["]{0,1}([a-zA-Z0-9\._\-]+)["]{0,1}~i',$d,$matches)) {
-				$parsed = plugin_routerconfigs_safe_name(trim($matches[2]));
+				$parsed = trim($matches[2]);
 
-				if ($parsed !== false) {
+				// The parsed name becomes the stored hostname and the backup file
+				// name, so it must pass the same checks as a hostname typed into
+				// the device form. The configured address is kept as entered.
+				if (plugin_routerconfigs_valid_hostname($parsed) && plugin_routerconfigs_safe_name($parsed) !== false) {
 					$filename = $parsed;
 
 					db_execute_prepared('UPDATE plugin_routerconfigs_devices
-						SET hostname = ?, ipaddress = ?
+						SET hostname = ?
 						WHERE id = ?',
-						[$filename, $connection->ip(), $device['id']]);
+						[$filename, $device['id']]);
 				}
 			}
 		}
@@ -2703,7 +2870,7 @@ function plugin_routerconfigs_view_device_config($backup_id = 0, $device_id = 0,
 			INNER JOIN plugin_routerconfigs_backups AS prb
 			ON prb.device=prd.id
 			WHERE prb.id=?',
-			[get_request_var('id')]);
+			[$backup_id]);
 	} elseif (!empty($device_id)) {
 		$device = db_fetch_row_prepared('SELECT prb.*, prd.hostname, prd.ipaddress
 			FROM plugin_routerconfigs_devices AS prd
@@ -2711,22 +2878,18 @@ function plugin_routerconfigs_view_device_config($backup_id = 0, $device_id = 0,
 			ON prb.device=prd.id
 			WHERE prd.id=?
 			ORDER BY btime DESC',
-			[get_request_var('id')]);
+			[$device_id]);
 	}
 
 	if (isset($device['id'])) {
 		ini_set('memory_limit', '256M');
 
 		$filepath = plugin_routerconfigs_dir($device['directory']) . basename($device['filename']);
-		$resolved = realpath($filepath);
-		$basedir  = realpath(plugin_routerconfigs_dir($device['directory']));
+		$resolved = plugin_routerconfigs_backup_path($device);
 
-		if ($basedir === false
-			|| ($resolved !== false
-				&& strpos($resolved, rtrim($basedir, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR) !== 0)
-		) {
+		if ($resolved === false) {
 			$lines = [__('File path validation failed', 'routerconfigs')];
-		} elseif ($resolved !== false && file_exists($resolved)) {
+		} elseif (is_file($resolved)) {
 			$lines = @file($resolved);
 
 			if ($lines === false) {

@@ -91,21 +91,18 @@ class PHPSftp extends PHPConnection implements ShellSsh {
 			return $rv;
 		}
 
-		if (strlen($this->ip)) {
-			if (!$this->connection = $this->sshConnect()) {
-				$rv = 1;
-			} elseif (!plugin_routerconfigs_verify_ssh_hostkey($this->device['id'], $this->sshHostKey())) {
-				$this->Log('ERROR: SSH host key verification failed for ' . $this->server);
+		if (!strlen($this->ip)) {
+			$rv = 2;
+		} elseif (!$this->connection = $this->sshConnect()) {
+			$rv = 1;
+		} elseif (!plugin_routerconfigs_verify_ssh_hostkey($this->device['id'], $this->sshHostKey())) {
+			$this->Log('ERROR: SSH host key verification failed for ' . $this->server);
 
-				return RCONFIG_CONNECT_HOSTKEY_FAILED;
-			} else {
-				// try to authenticate
-				if (!$this->sshAuthPassword()) {
-					$rv = 3;
-				} else {
-					$this->Log('DEBUG: okay: logged in...');
-				}
-			}
+			return RCONFIG_CONNECT_HOSTKEY_FAILED;
+		} elseif (!$this->sshAuthPassword()) {
+			$rv = 3;
+		} else {
+			$this->Log('DEBUG: okay: logged in...');
 		}
 
 		if ($rv) {
@@ -157,13 +154,15 @@ class PHPSftp extends PHPConnection implements ShellSsh {
 
 		$contents = stream_get_contents($stream);
 
-		if (!$contents) {
+		fclose($stream);
+
+		if ($contents === false || $contents === '') {
 			$this->Log("DEBUG: Failed to download file '$sftpfile'");
 
 			return false;
 		}
 
-		if (!file_put_contents($sftp_dest, $contents)) {
+		if (file_put_contents($sftp_dest, $contents) !== strlen($contents)) {
 			$this->Log("DEBUG: Failed to write to file '$sftp_dest'");
 
 			return false;

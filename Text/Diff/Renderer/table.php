@@ -189,13 +189,13 @@ class Horde_Text_Diff_Renderer_table extends Horde_Text_Diff_Renderer {
 			}
 
 			if ($output_source > '') {
-				$output_source = $this->_del_prefix . $output_source . $this->_del_suffix;
+				$output_source = $this->_del_prefix . htmlspecialchars($output_source) . $this->_del_suffix;
 				// } else {
 				//    $output_source = $this->_mis_prefix . $output_source . $this->_mis_suffix;
 			}
 
 			if ($output_final > '') {
-				$output_final = $this->_ins_prefix . $output_final . $this->_ins_suffix;
+				$output_final = $this->_ins_prefix . htmlspecialchars($output_final) . $this->_ins_suffix;
 				// } else {
 				//    $output_final = $this->_mis_prefix . $output_final . $this->_mis_suffix;
 			}
@@ -208,10 +208,10 @@ class Horde_Text_Diff_Renderer_table extends Horde_Text_Diff_Renderer {
 	}
 
 	function _context($lines) {
-		$linesa = $this->_lines($lines);
 		$output = '';
 
 		foreach ($lines as $key => $value) {
+			$value   = htmlspecialchars($value);
 			$output .= '<tr class=noc><td>' . $value . '</td><td class=mid></td><td>' . $value . '</td></tr>';
 		}
 
@@ -332,6 +332,7 @@ class Horde_Text_Diff_Renderer_marker extends Horde_Text_Diff_Renderer {
 			$orig[0]  = substr($orig[0], 1);
 			$final[0] = substr($final[0], 1);
 		}
+		$temp        = new stdClass();
 		$temp->final = $this->_added($final);
 		$temp->orig  = $this->_deleted($orig);
 
@@ -402,7 +403,7 @@ class Horde_Text_Diff_Renderer_marker extends Horde_Text_Diff_Renderer {
 		$nlead  = $this->_leading_context_lines;
 		$ntrail = $this->_trailing_context_lines;
 
-		$output = [];
+		$output = '';
 
 		$diffs = $diff->getDiff();
 
@@ -418,9 +419,10 @@ class Horde_Text_Diff_Renderer_marker extends Horde_Text_Diff_Renderer {
 							$context = array_slice($edit->orig, 0, $ntrail);
 							$block[] = new Text_Diff_Op_copy($context);
 						}
-						$output[] = $this->_block($x0, $ntrail + $xi - $x0,
+						$output .= $this->_block($x0, $ntrail + $xi - $x0,
 							$y0, $ntrail + $yi - $y0,
 							$block);
+						$block = false;
 					}
 				}
 				$context = $edit->orig;

@@ -34,11 +34,19 @@ set_request_var('tab', 'devtypes');
 
 switch (get_request_var('action')) {
 	case 'actions':
-		actions_devicetypes();
-
-		break;
 	case 'save':
-		save_devicetypes();
+		// State-changing actions are only accepted over POST, where Cacti's
+		// CSRF check applies.
+		if (!plugin_routerconfigs_is_post()) {
+			header('Location: router-devtypes.php?header=false');
+			exit;
+		}
+
+		if (get_request_var('action') == 'actions') {
+			actions_devicetypes();
+		} else {
+			save_devicetypes();
+		}
 
 		break;
 	case 'edit':
@@ -258,7 +266,7 @@ function edit_devicetypes() {
 			exit;
 		}
 
-		$header_label = __('Query [edit: %s]', $devicetype['name'], 'routerconfigs');
+		$header_label = __esc('Query [edit: %s]', $devicetype['name'], 'routerconfigs');
 	} else {
 		$header_label = __('Query [new]', 'routerconfigs');
 	}
@@ -317,36 +325,24 @@ function show_devicetypes() {
 	global $config, $rc_devtype_actions, $acc, $form_id;
 
 	// ================= input validation =================
-	get_filter_request_var('account');
 	get_filter_request_var('page');
 	// ====================================================
 
-	$account = '';
-
-	if (isset_request_var('account')) {
-		$account = get_request_var('account');
-	}
-
 	load_current_session_value('page', 'sess_routerconfigs_devtypes_current_page', '1');
 	$num_rows = 30;
+	$page     = plugin_routerconfigs_page_number(get_request_var('page'));
 
 	$result = db_fetch_assoc_prepared('SELECT *
 		FROM plugin_routerconfigs_devicetypes
 		ORDER BY id
-		LIMIT ' . ($num_rows * ((int) get_request_var('page') - 1)) . ', ' . $num_rows,
+		LIMIT ' . ($num_rows * ($page - 1)) . ', ' . $num_rows,
 		[]);
 
-	if ($account != '') {
-		$total_rows = db_fetch_cell_prepared('SELECT COUNT(*)
-			FROM plugin_routerconfigs_devicetypes
-			WHERE account = ?',
-			[(int) $account]);
-	} else {
-		$total_rows = db_fetch_cell_prepared('SELECT COUNT(*)
-			FROM plugin_routerconfigs_devicetypes', []);
-	}
+	// Device types are not tied to an account, so the count matches the list.
+	$total_rows = db_fetch_cell_prepared('SELECT COUNT(*)
+		FROM plugin_routerconfigs_devicetypes', []);
 
-	$nav = html_nav_bar('router-devtypes.php', MAX_DISPLAY_PAGES, get_request_var('page'), $num_rows, $total_rows, 11, __('Device Types', 'routerconfigs'), 'page', 'main');
+	$nav = html_nav_bar('router-devtypes.php', MAX_DISPLAY_PAGES, $page, $num_rows, $total_rows, 11, __('Device Types', 'routerconfigs'), 'page', 'main');
 
 	form_start('router-devtypes.php', 'chk');
 
@@ -396,4 +392,6 @@ function show_devicetypes() {
 	html_end_box(false);
 
 	draw_actions_dropdown($rc_devtype_actions);
+
+	form_end();
 }

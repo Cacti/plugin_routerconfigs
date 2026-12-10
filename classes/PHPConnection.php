@@ -88,6 +88,9 @@ abstract class PHPConnection {
 	/** @var array<string,array<int,string>> */
 	private static $knownTypes = [];
 
+	/** @var callable The ssh2_fetch_stream() implementation; a seam so tests run with or without the ssh2 extension. */
+	protected $sshFetchStream = 'ssh2_fetch_stream';
+
 	/**
 	 * Opens the connection to this instance's resolved server, using
 	 * whatever transport the concrete subclass implements (SSH/SCP/SFTP/
@@ -478,7 +481,7 @@ abstract class PHPConnection {
 	 * @return resource|false The channel's standard-error stream.
 	 */
 	protected function sshStderr($channel) {
-		return @ssh2_fetch_stream($channel, SSH2_STREAM_STDERR);
+		return @($this->sshFetchStream)($channel, SSH2_STREAM_STDERR);
 	}
 
 	/**
@@ -770,6 +773,30 @@ abstract class PHPConnection {
 	}
 
 	/**
+	 * Whether one of the device type's prompt patterns (promptpass,
+	 * promptuser, promptconfirm or anykey) matches $text. The pattern is an
+	 * operator-supplied regular expression without delimiters, so it goes
+	 * through plugin_routerconfigs_regex(), which escapes a bare '/' and
+	 * rejects a pattern that does not compile instead of emitting a warning.
+	 *
+	 * @param string $field The device type column holding the pattern.
+	 * @param string $text  The device output to test.
+	 *
+	 * @return bool True if the pattern is set, valid and matches.
+	 */
+	protected function promptMatches($field, $text) {
+		$pattern = (string) ($this->deviceType[$field] ?? '');
+
+		if ($pattern === '') {
+			return false;
+		}
+
+		$regex = plugin_routerconfigs_regex($pattern);
+
+		return $regex !== null && preg_match($regex, (string) $text) === 1;
+	}
+
+	/**
 	 * Reads from the connection's stream until a recognized prompt
 	 * (normal, enabled, password, username, or confirm, based on the
 	 * device type's configured patterns) is found, updating
@@ -852,32 +879,28 @@ abstract class PHPConnection {
 					return 0;
 				}
 
-				if (!empty($this->deviceType['promptpass']) &&
-					preg_match('/' . $this->deviceType['promptpass'] . '/i', $buf) === 1) {
+				if ($this->promptMatches('promptpass', $buf)) {
 					$this->Log('DEBUG: Found Prompt (Password)');
 					$this->lastPrompt = LinePrompt::Password;
 
 					return 0;
 				}
 
-				if (!empty($this->deviceType['promptuser']) &&
-					preg_match('/' . $this->deviceType['promptuser'] . '/i', $buf) === 1) {
+				if ($this->promptMatches('promptuser', $buf)) {
 					$this->Log('DEBUG: Found Prompt (Username)');
 					$this->lastPrompt = LinePrompt::Username;
 
 					return 0;
 				}
 
-				if (!empty($this->deviceType['promptconfirm']) &&
-					preg_match('/' . $this->deviceType['promptconfirm'] . '/i', $buf) === 1) {
+				if ($this->promptMatches('promptconfirm', $buf)) {
 					$this->Log('DEBUG: Found Prompt (Confirm)');
 					$this->lastPrompt = LinePrompt::Confirm;
 
 					return 0;
 				}
 
-				if (!empty($this->deviceType['anykey']) &&
-					preg_match('/' . $this->deviceType['anykey'] . '/i', $buf) === 1) {
+				if ($this->promptMatches('anykey', $buf)) {
 					$this->Log('DEBUG: Found Prompt (AnyKey)');
 					$this->lastPrompt = LinePrompt::AnyKey;
 

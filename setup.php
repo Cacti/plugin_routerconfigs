@@ -153,8 +153,13 @@ function routerconfigs_check_upgrade() {
 	}
 
 	$info                 = plugin_routerconfigs_version();
-	$current              = $info['version'];
+	$current              = $info['version'] ?? '';
 	$old                  = db_fetch_cell_prepared('SELECT version FROM plugin_config WHERE directory = ?', ['routerconfigs']);
+
+	// Without a readable INFO version there is nothing to upgrade to.
+	if ($current === '') {
+		return;
+	}
 
 	if ($current != $old) {
 		// Create any missing tables up front, before the guarded historical
@@ -381,7 +386,7 @@ function routerconfigs_check_upgrade() {
 		db_execute_prepared('UPDATE plugin_config
 			SET version = ?, name = ?, author = ?, webpage = ?
 			WHERE directory = ?',
-			[$info['version'], $info['longname'], $info['author'], $info['homepage'], 'routerconfigs']);
+			[$current, $info['longname'] ?? '', $info['author'] ?? '', $info['homepage'] ?? '', 'routerconfigs']);
 
 		routerconfigs_prune_files();
 	}
@@ -549,9 +554,11 @@ function routerconfigs_poller_bottom() {
 	$s = date('i', time()) * 60;
 
 	// Check for the polling interval, only valid with the Multipoller patch
-	$poller_interval = read_config_option('poller_interval');
+	$poller_interval = (int) read_config_option('poller_interval');
 
-	$poller_interval ??= 300;
+	if ($poller_interval <= 0) {
+		$poller_interval = 300;
+	}
 
 	if ($s < $poller_interval) {
 		$command_string = trim(read_config_option('path_php_binary'));

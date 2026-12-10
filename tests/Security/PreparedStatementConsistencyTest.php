@@ -14,8 +14,10 @@ describe('prepared statement consistency in routerconfigs', function () {
 		// with no user-supplied parameters to bind; every data-reading
 		// db_fetch_* call (including in setup.php) must still be _prepared.
 		$targetFiles = [
+		'includes/devices.php',
 		'includes/functions.php',
 		'router-accounts.php',
+		'router-backups.php',
 		'router-compare.php',
 		'router-devices.php',
 		'router-devtypes.php',
@@ -75,8 +77,10 @@ describe('prepared statement consistency in routerconfigs', function () {
 
 	it('uses parameterized placeholders not string interpolation in SQL', function () {
 		$targetFiles = [
+		'includes/devices.php',
 		'includes/functions.php',
 		'router-accounts.php',
+		'router-backups.php',
 		'router-compare.php',
 		'router-devices.php',
 		'router-devtypes.php',
@@ -120,6 +124,21 @@ describe('prepared statement consistency in routerconfigs', function () {
 			expect($interpolatedSql)->toBe(0,
 				"File {$relativeFile} interpolates a variable directly into a _prepared() SQL string"
 			);
+
+			// The same check across lines: a multi-line double-quoted SQL string
+			// may only interpolate the clause fragments the page builds from
+			// fixed text and placeholders ($sql_where, $sql_order, $sql_limit).
+			preg_match_all('/_prepared\s*\(\s*"((?:[^"\\\\]|\\\\.)*)"\s*,/s', $contents, $multiMatches);
+
+			foreach ($multiMatches[1] as $sqlText) {
+				preg_match_all('/\$([a-zA-Z_]\w*)/', $sqlText, $vars);
+
+				$unexpected = array_diff($vars[1], ['sql_where', 'sql_order', 'sql_limit', 'sqlwhere']);
+
+				expect($unexpected)->toBe([],
+					"File {$relativeFile} interpolates \$" . implode(', $', $unexpected) . ' into a multi-line _prepared() SQL string'
+				);
+			}
 		}
 	});
 });

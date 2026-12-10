@@ -516,51 +516,49 @@ it('treats missing exit metadata as unavailable', function () {
 	fclose($stream);
 });
 
-// Only the optional extension boundary is replaced; the adapter still has to
-// request SSH2_STREAM_STDERR on the exact exec channel supplied by the caller.
-if (!function_exists('ssh2_fetch_stream')) {
-	if (!defined('SSH2_STREAM_STDERR')) {
-		define('SSH2_STREAM_STDERR', 1);
-	}
-	function ssh2_fetch_stream($channel, $stream_id) {
-		return ($GLOBALS['__test_ssh_stderr'])($channel, $stream_id);
-	}
+// Only the ssh2_fetch_stream() boundary is replaced, through the adapter's
+// seam, so these run whether or not the ssh2 extension is loaded; the adapter
+// still has to request SSH2_STREAM_STDERR on the exact exec channel supplied.
+if (!defined('SSH2_STREAM_STDERR')) {
+	define('SSH2_STREAM_STDERR', 1);
+}
+
+/**
+ * Calls PHPConnection::sshStderr() with ssh2_fetch_stream() replaced.
+ *
+ * @param callable $fetch   The ssh2_fetch_stream() replacement.
+ * @param resource $channel The exec channel.
+ *
+ * @return mixed The adapter's result.
+ */
+function routerconfigs_test_stderr(callable $fetch, $channel) {
+	$ssh = new RouterconfigsTestCaptureSsh(['capturecmd' => '/export']);
+
+	(new ReflectionProperty(PHPConnection::class, 'sshFetchStream'))->setValue($ssh, $fetch);
+
+	return (new ReflectionMethod(PHPConnection::class, 'sshStderr'))->invoke($ssh, $channel);
 }
 
 it('requests the standard error stream of the exec channel', function () {
-	if (extension_loaded('ssh2')) {
-		test()->markTestSkipped('The extension boundary double is used only without ssh2.');
-	}
 	$channel = fopen('php://memory', 'r+');
-	$stderr = fopen('php://memory', 'r+');
-	$GLOBALS['__test_ssh_stderr'] = function ($actual, $stream_id) use ($channel, $stderr) {
+	$stderr  = fopen('php://memory', 'r+');
+	$fetch   = function ($actual, $stream_id) use ($channel, $stderr) {
 		expect($actual)->toBe($channel);
 		expect($stream_id)->toBe(SSH2_STREAM_STDERR);
 
 		return $stderr;
 	};
-	$ssh = new RouterconfigsTestCaptureSsh(['capturecmd' => '/export']);
-	$method = new ReflectionMethod(PHPConnection::class, 'sshStderr');
-	expect($method->invoke($ssh, $channel))->toBe($stderr);
-	unset($GLOBALS['__test_ssh_stderr']);
+
+	expect(routerconfigs_test_stderr($fetch, $channel))->toBe($stderr);
+
 	fclose($channel);
 	fclose($stderr);
 });
 
 it('propagates failure to open the standard error stream', function () {
 	$channel = fopen('php://memory', 'r+');
-	if (!extension_loaded('ssh2')) {
-		$GLOBALS['__test_ssh_stderr'] = fn () => false;
-	}
 
-	try {
-		// The real extension rejects a non-SSH stream. Without it, exercise
-		// the same failure through the existing extension-boundary double.
-		$ssh = new RouterconfigsTestCaptureSsh(['capturecmd' => '/export']);
-		$method = new ReflectionMethod(PHPConnection::class, 'sshStderr');
-		expect($method->invoke($ssh, $channel))->toBeFalse();
-	} finally {
-		unset($GLOBALS['__test_ssh_stderr']);
-		fclose($channel);
-	}
+	expect(routerconfigs_test_stderr(fn () => false, $channel))->toBeFalse();
+
+	fclose($channel);
 });

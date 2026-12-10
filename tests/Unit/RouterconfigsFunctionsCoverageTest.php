@@ -36,7 +36,7 @@ it('deletes aged-out backups and their rows during retention', function () {
 	touch($dir . '/' . $file);
 
 	$GLOBALS['__stub_overrides']['read_config_option'] = function ($name, $force = false) use ($dir) {
-		if ($name === 'routerconfigs_backup_path') {
+		if ($name === 'routerconfigs_backup_path' || $name === 'routerconfigs_archive_path') {
 			return $dir;
 		}
 

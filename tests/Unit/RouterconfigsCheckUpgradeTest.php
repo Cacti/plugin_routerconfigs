@@ -49,6 +49,19 @@ it('does nothing on a page that does not need the version check', function () {
 	expect($GLOBALS['__test_db_calls'])->toBeEmpty();
 });
 
+it('skips the upgrade when the INFO file has no version', function () {
+	file_put_contents($GLOBALS['config']['base_path'] . '/plugins/routerconfigs/INFO', "[info]\nname = routerconfigs\n");
+
+	$GLOBALS['__stub_overrides']['get_current_page']      = fn () => 'plugins.php';
+	$GLOBALS['__stub_overrides']['db_fetch_cell_prepared'] = fn ($sql, $params) => '2.0';
+
+	routerconfigs_check_upgrade();
+
+	$writes = array_filter($GLOBALS['__test_db_calls'], fn ($call) => in_array($call['fn'], ['db_execute', 'db_execute_prepared'], true));
+
+	expect($writes)->toBeEmpty();
+});
+
 it('does nothing further when the stored version already matches', function () {
 	$info = plugin_routerconfigs_version();
 

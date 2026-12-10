@@ -170,11 +170,19 @@ $rc_account_edit_fields = [
 	'enablepw' => [
 		'method'        => 'textbox_password',
 		'friendly_name' => __('Enable Password', 'routerconfigs'),
-		'description'   => __('Your Enable Password, if required.', 'routerconfigs'),
+		'description'   => __('Your Enable Password, if required. When editing an account, leave it blank to keep the saved Enable Password.', 'routerconfigs'),
 		'value'         => '|arg1:enablepw|',
 		'default'       => '',
 		'max_length'    => '64',
 		'size'          => '30'
+		],
+	'clear_enablepw' => [
+		'method'        => 'checkbox',
+		'friendly_name' => __('Clear Enable Password', 'routerconfigs'),
+		'description'   => __('Check this box to remove the saved Enable Password from this account.', 'routerconfigs'),
+		'value'         => '',
+		'default'       => '',
+		'form_id'       => false
 		],
 	'id' => [
 		'method' => 'hidden_zero',

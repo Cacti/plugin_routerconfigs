@@ -169,6 +169,8 @@ $unmeasured_allowlist = [
 	'classes/PHPConnection.php', // shared transport base (sockets/ssh2); not loadable in the isolated unit process
 	'classes/PHPSsh.php',    // SSH transport (ssh2_connect/sockets); not loadable in the isolated unit process
 	'classes/PHPTelnet.php', // Telnet transport (fsockopen); not loadable in the isolated unit process
+	'classes/PHPSftp.php',   // SFTP transport; Download() calls ssh2_sftp() and its stream wrapper directly, with no seam to replace them in the isolated unit process
+	'Text/Diff/Renderer/table.php', // vendored 3rd-party Horde_Text_Diff library; not this plugin's code
 	'classes/PHPShellConnection.php', // interactive shell transport base (live sockets via PHPSsh/PHPTelnet); not loadable in the isolated unit process
 	'router-accounts.php',   // web UI entry point (chdir + require auth.php); not loadable in the isolated unit process
 	'router-backups.php',    // web UI entry point (chdir + require auth.php); not loadable in the isolated unit process

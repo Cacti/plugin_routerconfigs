@@ -60,6 +60,8 @@ it('rejects a backup filename that is not a single safe component', function ($n
 	'empty'             => '',
 	'nul byte'          => "host\0",
 	'separator inside'  => 'a/b',
+	'leading dot'       => '.name',
+	'inner dot-dot'     => 'a..b',
 ]);
 
 it('keeps a backup subdirectory relative to the root', function (string $dir, string $expected) {

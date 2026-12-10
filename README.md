@@ -14,7 +14,7 @@ This README describes the `develop` source branch.
 
 | Code | Plugin version | Minimum Cacti declared in `INFO` |
 | --- | --- | --- |
-| [Source branch](https://github.com/Cacti/plugin_routerconfigs/blob/develop/INFO) | 2.1 | 1.2.29 |
+| [Source branch](https://github.com/Cacti/plugin_routerconfigs/blob/develop/INFO) | 3.0 | 1.2.29 |
 | [Published v2.0](https://github.com/Cacti/plugin_routerconfigs/releases/tag/v2.0) | 2.0 | 1.2.29 |
 
 Use the published release’s assets and tagged documentation when installing that
@@ -70,7 +70,7 @@ Setting | Description
 --- | ---
 TFTP Server IP | The IP Address of the Cacti server given to the routers
 TFTP Backup Directory Path | The directory that your TFTP server stores its files
-Archive Directory Path | The directory to copy the configuration to
+Archive Directory Path | The directory to copy the configuration to. It must be an absolute path to an existing directory: backups are not run while it is unset, and only backups stored inside it are shown, compared or removed by retention
 Separate By Device | Archive configurations into a folder per device
 Dated Subdirectory | Insert a date-based subdirectory into the archive path, before the per-device folder, so each run is stored under its backup date
 SCP Path | Path of an external SCP binary; leave blank to use PHP's SCP module. External SCP is disabled while Verify SSH Host Keys is on

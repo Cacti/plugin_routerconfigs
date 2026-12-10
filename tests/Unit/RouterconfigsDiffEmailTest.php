@@ -59,8 +59,29 @@ function rc_diff_tmpdir(array $files = array()): string {
 }
 
 /**
+ * Makes $dir the configured archive directory, keeping any other
+ * read_config_option() override already in place.
+ *
+ * @param string $dir The archive directory.
+ *
+ * @return void
+ */
+function rc_diff_archive(string $dir): void {
+	$previous = $GLOBALS['__stub_overrides']['read_config_option'] ?? null;
+
+	$GLOBALS['__stub_overrides']['read_config_option'] = function ($name, $force = false) use ($dir, $previous) {
+		if ($name === 'routerconfigs_archive_path') {
+			return $dir;
+		}
+
+		return $previous ? $previous($name, $force) : '';
+	};
+}
+
+/**
  * Makes the backups query return one row per given file name, newest
- * first, all stored in the given directory.
+ * first, all stored in the given directory, which also becomes the
+ * configured archive directory.
  *
  * @param string $dir      The backup directory.
  * @param string ...$names The backup file names, newest first.
@@ -69,6 +90,8 @@ function rc_diff_tmpdir(array $files = array()): string {
  */
 function rc_diff_stub_backups(string $dir, string ...$names): void {
 	$rows = array_map(fn ($name) => ['directory' => $dir, 'filename' => $name], $names);
+
+	rc_diff_archive($dir);
 
 	$GLOBALS['__stub_overrides']['db_fetch_assoc_prepared'] = fn ($sql, $params) => $rows;
 }
@@ -145,11 +168,14 @@ it('rejects a backup file that symlinks outside its directory', function () {
 
 	// realpath() follows the symlink out of $base, so the containment check
 	// rejects it.
+	rc_diff_archive($base);
 	expect(plugin_routerconfigs_read_backup_file(['directory' => $base, 'filename' => 'link.cfg']))->toBeFalse();
 });
 
 it('reads a backup file and rejects a path escaping its directory', function () {
 	$dir = rc_diff_tmpdir(['config.cfg' => "line1\nline2\n"]);
+
+	rc_diff_archive($dir);
 
 	expect(plugin_routerconfigs_read_backup_file(['directory' => $dir, 'filename' => 'config.cfg']))
 		->toBe("line1\nline2\n");
@@ -157,9 +183,36 @@ it('reads a backup file and rejects a path escaping its directory', function () 
 	// Missing keys.
 	expect(plugin_routerconfigs_read_backup_file(['directory' => $dir]))->toBeFalse();
 
-	// basename() strips traversal, so a traversal filename resolves to a
-	// non-existent file inside the directory and returns false.
+	// A traversal filename is not a single plain file name.
 	expect(plugin_routerconfigs_read_backup_file(['directory' => $dir, 'filename' => '../../etc/passwd']))->toBeFalse();
+});
+
+it('only reads backups inside the configured archive directory', function () {
+	$archive = rc_diff_tmpdir();
+	$inside  = $archive . '/router1';
+	$outside = rc_diff_tmpdir(['config.cfg' => "secret\n"]);
+
+	mkdir($inside);
+	file_put_contents($inside . '/config.cfg', "line1\n");
+
+	rc_diff_archive($archive);
+
+	// A subdirectory of the archive is accepted, another directory is not.
+	expect(plugin_routerconfigs_read_backup_file(['directory' => $inside, 'filename' => 'config.cfg']))->toBe("line1\n");
+	expect(plugin_routerconfigs_read_backup_file(['directory' => $outside, 'filename' => 'config.cfg']))->toBeFalse();
+	expect(plugin_routerconfigs_backup_path(['directory' => $archive . '/missing', 'filename' => 'config.cfg']))->toBeFalse();
+
+	unlink($inside . '/config.cfg');
+	rmdir($inside);
+
+	// No usable archive directory: relative, empty, or missing.
+	foreach (['relative/path', '', $archive . '/missing'] as $setting) {
+		$GLOBALS['__stub_overrides'] = [];
+		rc_diff_archive($setting);
+
+		expect(plugin_routerconfigs_archive_root())->toBeFalse();
+		expect(plugin_routerconfigs_read_backup_file(['directory' => $outside, 'filename' => 'config.cfg']))->toBeFalse();
+	}
 });
 
 it('diffs the two most recent backups, skipping when fewer than two exist', function () {

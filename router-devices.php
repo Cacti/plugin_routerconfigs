@@ -44,11 +44,19 @@ switch (get_request_var('action')) {
 
 		break;
 	case 'actions':
-		actions_devices();
-
-		break;
 	case 'save':
-		save_devices();
+		// State-changing actions are only accepted over POST, where Cacti's
+		// CSRF check applies.
+		if (!plugin_routerconfigs_is_post()) {
+			header('Location: router-devices.php?header=false');
+			exit;
+		}
+
+		if (get_request_var('action') == 'actions') {
+			actions_devices();
+		} else {
+			save_devices();
+		}
 
 		break;
 	case 'edit':
@@ -453,7 +461,7 @@ function actions_devices() {
 		<td class='saveRow'>
 			<input type='hidden' name='action' value='actions'>
 			<input type='hidden' name='selected_items' value='" . serialize($device_array) . "'>
-			<input type='hidden' name='drp_action' value='" . get_request_var('drp_action') . "'>
+			<input type='hidden' name='drp_action' value='" . html_escape_request_var('drp_action') . "'>
 			$save_html
 		</td>
 	</tr>";
@@ -765,17 +773,8 @@ function show_devices() {
 
 	devices_validate_vars();
 
-	if (get_request_var('rows') == -1) {
-		$num_rows = read_config_option('num_rows_table');
-	} else {
-		$num_rows = get_request_var('rows');
-	}
-
-	if (isset_request_var('page')) {
-		$page = get_request_var('page');
-	} else {
-		$page = 1;
-	}
+	$num_rows = plugin_routerconfigs_page_rows(get_request_var('rows'));
+	$page     = plugin_routerconfigs_page_number(get_request_var('page'));
 
 	$sql_where  = '';
 	$sql_params = [];
@@ -783,17 +782,17 @@ function show_devices() {
 	$sql_order  = get_order_string();
 
 	if (get_request_var('account') != '-1') {
-		$sql_where .= ($sql_where == '' ? 'WHERE' : 'AND') . ' account = ?';
+		$sql_where .= ($sql_where == '' ? 'WHERE' : ' AND') . ' account = ?';
 		$sql_params[] = get_request_var('account');
 	}
 
 	if (get_request_var('devicetype') != '-1') {
-		$sql_where .= ($sql_where == '' ? 'WHERE' : 'AND') . ' devicetype = ?';
+		$sql_where .= ($sql_where == '' ? 'WHERE' : ' AND') . ' devicetype = ?';
 		$sql_params[] = get_request_var('devicetype');
 	}
 
 	if (get_request_var('filter') != '') {
-		$sql_where .= ($sql_where == '' ? 'WHERE' : 'AND') . ' (rc_d.id LIKE ? OR rc_d.ipaddress LIKE ? OR
+		$sql_where .= ($sql_where == '' ? 'WHERE' : ' AND') . ' (rc_d.id LIKE ? OR rc_d.ipaddress LIKE ? OR
 			rc_d.hostname LIKE ? OR rc_d.directory LIKE ? OR rc_d.account LIKE ? OR
 			rc_d.device LIKE ? OR rc_d.lastuser LIKE ?)';
 
@@ -836,7 +835,7 @@ function show_devices() {
 			) AS sleep,
 			IF(IFNULL(rc_d.timeout,'')='',
 				IF(IFNULL(rc_dt.timeout,'')='',
-					rc_sc.value,
+					rc_st.value,
 					rc_dt.timeout
 				),
 				rc_d.timeout
@@ -1012,7 +1011,6 @@ function show_devices() {
 		'nosort_lastbackup' => [
 			'display' => __('Last Backup', 'routerconfigs'),
 			'align'   => 'center',
-			'sort'    => 'ASC',
 			'tip'     => __('The last Backup time of the device', 'routerconfigs')
 		],
 		'devicetype' => [
@@ -1083,7 +1081,7 @@ function show_devices() {
 
 	form_start('router-devices.php', 'chk');
 
-	$nav = html_nav_bar('router-devices.php', MAX_DISPLAY_PAGES, get_request_var('page'), $num_rows, $total_rows, 10, 'Devices', 'page', 'main');
+	$nav = html_nav_bar('router-devices.php', MAX_DISPLAY_PAGES, $page, $num_rows, $total_rows, 10, 'Devices', 'page', 'main');
 	print $nav;
 
 	html_start_box('', '100%', false, 3, 'center', '');
@@ -1161,16 +1159,16 @@ function show_devices() {
 			// Loop through the interfaces left
 			foreach ($interfaces as $interfaceName) {
 				if ($interfaceName == 'ShellSsh') {
-					$cell .= '<a class="hyperLink" href="ssh://' . $row['ipaddress'] . '"><i class="fa fa-crosshairs" title="' . __esc('Connect via SSH', 'routerconfigs') . '"></i></a>';
+					$cell .= '<a class="hyperLink" href="' . html_escape('ssh://' . $row['ipaddress']) . '"><i class="fa fa-crosshairs" title="' . __esc('Connect via SSH', 'routerconfigs') . '"></i></a>';
 				}
 
 				if ($interfaceName == 'ShellTelnet') {
-					$cell .= '<a class="hyperLink" href="telnet://' . $row['ipaddress'] . '"><i class="fa fa-cloud deviceRecovering" title="' . __esc('Connect via Telnet', 'routerconfigs') . '"></i></a>';
+					$cell .= '<a class="hyperLink" href="' . html_escape('telnet://' . $row['ipaddress']) . '"><i class="fa fa-cloud deviceRecovering" title="' . __esc('Connect via Telnet', 'routerconfigs') . '"></i></a>';
 				}
 			}
 
 			if (file_exists($config['base_path'] . '/plugins/traceroute/tracenow.php')) {
-				$cell .= '<a class="hyperLink" href="' . html_escape($config['url_path'] . 'plugins/traceroute/tracenow.php?ip=' . $row['ipaddress']) . '"><i class="fa fa-route deviceRecovering" title="' . __esc('Trace Route', 'routerconfigs') . '"></i></a>';
+				$cell .= '<a class="hyperLink" href="' . html_escape($config['url_path'] . 'plugins/traceroute/tracenow.php?ip=' . urlencode((string) $row['ipaddress'])) . '"><i class="fa fa-route deviceRecovering" title="' . __esc('Trace Route', 'routerconfigs') . '"></i></a>';
 			}
 
 			$cell .= '<a class="linkEditMain" href="router-devices.php?action=viewdebug&id=' . $row['id'] . '"><i class="fa fa-bug deviceDown" title="' . __esc('Router Debug Info', 'routerconfigs') . '"></i></a>';

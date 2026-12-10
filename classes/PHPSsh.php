@@ -93,25 +93,24 @@ class PHPSsh extends PHPShellConnection implements ShellSsh {
 			return $rv;
 		}
 
-		if (strlen($this->ip)) {
-			if (!($this->connection = $this->sshConnect())) {
-				$rv = 1;
-			} elseif (!plugin_routerconfigs_verify_ssh_hostkey($this->device['id'], $this->sshHostKey())) {
-				$this->Log('ERROR: SSH host key verification failed for ' . $this->server);
+		if (!strlen($this->ip)) {
+			$rv = 2;
+		} elseif (!($this->connection = $this->sshConnect())) {
+			$rv = 1;
+		} elseif (!plugin_routerconfigs_verify_ssh_hostkey($this->device['id'], $this->sshHostKey())) {
+			$this->Log('ERROR: SSH host key verification failed for ' . $this->server);
 
-				return RCONFIG_CONNECT_HOSTKEY_FAILED;
-			} else {
-				// try to authenticate
-				if (!$this->sshAuthPassword()) {
-					$rv = 3;
-				} else {
-					// A capture command runs on its own exec channel, so no
-					// interactive shell is needed.
-					if (plugin_routerconfigs_capture_command($this->deviceType) !== '' || ($this->stream = $this->sshShell())) {
-						$this->Log('DEBUG: okay: logged in...');
-					}
-				}
-			}
+			return RCONFIG_CONNECT_HOSTKEY_FAILED;
+		} elseif (!$this->sshAuthPassword()) {
+			$rv = 3;
+		} elseif (plugin_routerconfigs_capture_command($this->deviceType) === '' && !($this->stream = $this->sshShell())) {
+			// A capture command runs on its own exec channel, so only a
+			// copy-to-TFTP device type needs the interactive shell.
+			$this->Log('ERROR: Unable to open an interactive SSH shell');
+
+			$rv = 1;
+		} else {
+			$this->Log('DEBUG: okay: logged in...');
 		}
 
 		if ($rv) {
