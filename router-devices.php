@@ -513,8 +513,8 @@ function save_devices() {
 	}
 
 	$save['hostname']    = get_nfilter_request_var('hostname');
-	$save['ipaddress']   = get_nfilter_request_var('ipaddress');
-	$save['tftpserver']  = get_nfilter_request_var('tftpserver');
+	$save['ipaddress']   = trim(get_nfilter_request_var('ipaddress'));
+	$save['tftpserver']  = trim(get_nfilter_request_var('tftpserver'));
 	$save['directory']   = get_nfilter_request_var('directory');
 	$save['account']     = get_nfilter_request_var('account');
 	$save['devicetype']  = get_nfilter_request_var('devicetype');
@@ -527,6 +527,13 @@ function save_devices() {
 
 	if (!plugin_routerconfigs_valid_hostname($save['hostname'])) {
 		raise_message('rc_hostname_err', __('The Hostname is not valid. Use only letters, digits, spaces and the characters . - _ : and do not use path separators or "..".', 'routerconfigs'), MESSAGE_LEVEL_ERROR);
+
+		header('Location: router-devices.php?header=false&action=edit&id=' . (isset_request_var('id') ? get_request_var('id') : 0));
+		exit;
+	}
+
+	if (!plugin_routerconfigs_valid_address($save['ipaddress']) || ($save['tftpserver'] !== '' && !plugin_routerconfigs_valid_address($save['tftpserver']))) {
+		raise_message('rc_address_err', __('The IP Address is required, and it and the TFTP Server must be a host name or IP address without spaces.', 'routerconfigs'), MESSAGE_LEVEL_ERROR);
 
 		header('Location: router-devices.php?header=false&action=edit&id=' . (isset_request_var('id') ? get_request_var('id') : 0));
 		exit;

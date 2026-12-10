@@ -229,20 +229,18 @@ abstract class PHPConnection {
 	 * @return void
 	 */
 	protected function setServerDetails() {
-		$this->server = $this->device['ipaddress'] ?? '';
+		$this->server = trim((string) ($this->device['ipaddress'] ?? ''));
 
-		if (strlen($this->server)) {
-			if (preg_match('/[^0-9.]/', $this->server)) {
-				$ip = gethostbyname($this->server);
+		// A blank address fails to connect rather than falling back to this
+		// host, so credentials are never sent to an unintended target.
+		if ($this->server !== '' && preg_match('/[^0-9.]/', $this->server)) {
+			$ip = gethostbyname($this->server);
 
-				if ($ip == $this->server) {
-					$ip = '';
-				}
-			} else {
-				$ip = $this->server;
+			if ($ip == $this->server) {
+				$ip = '';
 			}
 		} else {
-			$ip = '127.0.0.1';
+			$ip = $this->server;
 		}
 
 		$this->ip = $ip;

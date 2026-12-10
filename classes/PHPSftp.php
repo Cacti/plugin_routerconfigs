@@ -162,7 +162,17 @@ class PHPSftp extends PHPConnection implements ShellSsh {
 			return false;
 		}
 
-		if (file_put_contents($sftp_dest, $contents) !== strlen($contents)) {
+		// Write a new private file and rename it into place, so a link planted
+		// at the destination is replaced instead of followed. tempnam() would
+		// fall back to the system temporary directory.
+		$dir  = dirname($sftp_dest);
+		$temp = is_dir($dir) && is_writable($dir) ? @tempnam($dir, '.sftp-') : false;
+
+		if ($temp === false || file_put_contents($temp, $contents) !== strlen($contents) || !@rename($temp, $sftp_dest)) {
+			if ($temp !== false) {
+				@unlink($temp);
+			}
+
 			$this->Log("DEBUG: Failed to write to file '$sftp_dest'");
 
 			return false;

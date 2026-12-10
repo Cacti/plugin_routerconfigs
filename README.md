@@ -69,17 +69,35 @@ up and running.  They are located under Settings > Router Configs
 Setting | Description
 --- | ---
 TFTP Server IP | The IP Address of the Cacti server given to the routers
-TFTP Backup Directory Path | The directory that your TFTP server stores its files
-Archive Directory Path | The directory to copy the configuration to. It must be an absolute path to an existing directory: backups are not run while it is unset, and only backups stored inside it are shown, compared or removed by retention
+TFTP Backup Directory Path | The directory that your TFTP server stores its files. It must be outside the Cacti directory, so the web server can never serve it
+Archive Directory Path | The directory to copy the configuration to. It must be an absolute path to an existing directory outside the Cacti directory: backups are not run while it is unusable, and only backups stored inside it are shown, compared or removed by retention
 Separate By Device | Archive configurations into a folder per device
 Dated Subdirectory | Insert a date-based subdirectory into the archive path, before the per-device folder, so each run is stored under its backup date
 SCP Path | Path of an external SCP binary; leave blank to use PHP's SCP module. External SCP is disabled while Verify SSH Host Keys is on
-Verify SSH Host Keys | Record each device's SSH host key on first connect and refuse to send credentials if it later changes; SSH/Telnet mode will not fall back to Telnet while this is on
+Verify SSH Host Keys | Record each device's SSH host key on first connect and refuse to send credentials if it later changes; SSH/Telnet mode will not fall back to Telnet while this is on. On by default for new installs
+Allow Telnet Fallback | Retry an SSH/Telnet device over Telnet when SSH fails, which sends its passwords unencrypted. Off by default for new installs and ignored while Verify SSH Host Keys is on
 Include Config Diffs | Append a unified diff of each changed device to the backup Email; secret values are redacted unless Include Secrets in Diffs is checked
 Include Secrets in Diffs | Send secret values in the emailed diff as they are
 Diff Exclude Patterns | Regular expressions, one per line, for configuration lines to ignore when comparing
 
-Access to the plugin pages is controlled by the 'Router Configs' realm.
+Access to the plugin pages is controlled by the 'Router Configs' realm. Users
+with this realm can point a device at any address and run a backup with any
+stored account, so grant it only to people trusted with those credentials.
+
+### Encrypting stored credentials
+
+Account passwords and enable passwords are encrypted in the database when an
+encryption key is set in Cacti's `include/config.php` (PHP's `sodium` extension
+is required):
+
+```php
+$routerconfigs_secret_key = 'a long random value, at least 16 characters';
+```
+
+Keep a copy of the key with your Cacti backups: credentials encrypted with it
+cannot be read without it. Existing credentials are re-encrypted the next time
+a backup uses them, or when the account is saved. Without a key, credentials
+keep the earlier reversible encoding.
 
 With those global settings in place, you will then need to - Create a device
 type - Create an authentication account - Create a device

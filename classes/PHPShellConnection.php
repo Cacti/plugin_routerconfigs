@@ -94,6 +94,15 @@ abstract class PHPShellConnection extends PHPConnection {
 		$tftpserver = plugin_routerconfigs_device_tftpserver($this->device);
 		$command    = (string) ($this->deviceType['copytftp'] ?? '');
 
+		// The server is typed into the device CLI, so a stored value holding a
+		// newline or other non-address characters could run extra commands.
+		if ($tftpserver !== '' && !plugin_routerconfigs_valid_address($tftpserver)) {
+			$this->Log('ERROR: The TFTP Server is not a valid host name or IP address');
+			$this->error(5);
+
+			return false;
+		}
+
 		if (stristr($command, '%SERVER%')) {
 			$command = str_ireplace('%SERVER%', $tftpserver, $command);
 		}

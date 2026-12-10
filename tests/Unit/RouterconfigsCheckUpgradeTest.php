@@ -102,6 +102,17 @@ it('runs every migration step and updates plugin_config when upgrading from a ve
 
 	expect($deviceTypeInserts)->toHaveCount(16);
 
+	// An upgrade from before 3.0 keeps the earlier transport defaults for
+	// settings the install never saved.
+	$pinned = array_values(array_filter($GLOBALS['__test_db_calls'], fn ($call) => $call['fn'] === 'db_execute_prepared'
+		&& str_starts_with($call['sql'], 'INSERT IGNORE INTO settings')));
+
+	expect(array_column($pinned, 'params'))->toBe([
+		['routerconfigs_connecttype', 'both'],
+		['routerconfigs_verify_hostkey', ''],
+		['routerconfigs_telnet_fallback', 'on'],
+	]);
+
 	$finalUpdate = array_values(array_filter($GLOBALS['__test_db_calls'], function ($call) {
 		return $call['fn'] === 'db_execute_prepared' && stripos($call['sql'], 'UPDATE plugin_config') !== false;
 	}));

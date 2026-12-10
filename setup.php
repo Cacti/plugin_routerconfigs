@@ -350,6 +350,21 @@ function routerconfigs_check_upgrade() {
 				['username:', 'HP Comware', 'usernmae:']);
 		}
 
+		if ($old != '' && cacti_version_compare($old, '3.0', '<')) {
+			// 3.0 defaults new installs to SSH only with host key checking.
+			// Pin the earlier defaults for settings an install never saved,
+			// so an upgrade does not change how its devices connect.
+			$legacy_settings = [
+				'routerconfigs_connecttype'     => RCONFIG_CONNECT_BOTH,
+				'routerconfigs_verify_hostkey'  => '',
+				'routerconfigs_telnet_fallback' => 'on',
+			];
+
+			foreach ($legacy_settings as $name => $value) {
+				db_execute_prepared('INSERT IGNORE INTO settings (name, value) VALUES (?, ?)', [$name, $value]);
+			}
+		}
+
 		// Add the MikroTik capture command column before AddDeviceTypes() seeds
 		// a row that uses it; routerconfigs_upgrade_tables() runs after the
 		// seeding.

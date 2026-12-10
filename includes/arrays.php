@@ -576,7 +576,7 @@ $rc_settings = [
 		'friendly_name' => __('Default connection type', 'routerconfigs'),
 		'description'   => __('Default type of connection used to communicate with the device.', 'routerconfigs'),
 		'method'        => 'drop_array',
-		'default'       => RCONFIG_CONNECT_BOTH,
+		'default'       => RCONFIG_CONNECT_SSH,
 				'array'       => $rc_connection_types_settings,
 	],
 	'routerconfigs_archive_separate' => [
@@ -603,6 +603,12 @@ $rc_settings = [
 		'friendly_name' => __('Verify SSH Host Keys', 'routerconfigs'),
 		'description'   => __('Record each device\'s SSH host key on first connect and refuse to send credentials if it later changes. SSH/Telnet mode will not fall back to Telnet while verification is enabled. After a legitimate key change, use the device action to clear the stored host key.', 'routerconfigs'),
 		'method'        => 'checkbox',
+		'default'       => 'on'
+	],
+	'routerconfigs_telnet_fallback' => [
+		'friendly_name' => __('Allow Telnet Fallback', 'routerconfigs'),
+		'description'   => __('When checked, a device using the SSH/Telnet connection type that cannot be reached over SSH is retried over Telnet, which sends the login and enable passwords unencrypted. Ignored while Verify SSH Host Keys is checked. Devices set to Telnet always use Telnet.', 'routerconfigs'),
+		'method'        => 'checkbox',
 		'default'       => ''
 	],
 	'routerconfigs_tftpserver' => [
@@ -615,19 +621,19 @@ $rc_settings = [
 	],
 	'routerconfigs_backup_path' => [
 		'friendly_name' => __('TFTP Backup Directory Path', 'routerconfigs'),
-		'description'   => __('The path to where your Configs will be backed up, it must be the path that the local TFTP Server writes to.', 'routerconfigs'),
+		'description'   => __('The path to where your Configs will be backed up, it must be the path that the local TFTP Server writes to. It must be outside the Cacti directory, so the web server never serves it.', 'routerconfigs'),
 		'method'        => 'dirpath',
 		'max_length'    => 255,
 		'size'          => '50',
-		'default'       => $config['base_path'] . '/backups/'
+		'default'       => '/var/lib/cacti/routerconfigs/incoming/'
 	],
 	'routerconfigs_archive_path' => [
 		'friendly_name' => __('Archive Directory Path', 'routerconfigs'),
-		'description'   => __('The path to where your Configs will be archived (moved from TFTP directory)', 'routerconfigs'),
+		'description'   => __('The path to where your Configs will be archived (moved from TFTP directory). It must be an absolute path outside the Cacti directory, so the web server never serves it.', 'routerconfigs'),
 		'method'        => 'dirpath',
 		'max_length'    => 255,
 		'size'          => '50',
-		'default'       => $config['base_path'] . '/plugins/routerconfigs/backups/'
+		'default'       => '/var/lib/cacti/routerconfigs/archive/'
 	],
 	'routerconfigs_header_email' => [
 		'friendly_name' => __('Email Options', 'routerconfigs'),

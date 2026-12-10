@@ -44,6 +44,9 @@ define('RCONFIG_CONNECT_SFTP',   'sftp');
 
 define('RCONFIG_CONNECT_HOSTKEY_FAILED', 10);
 
+// Marks a stored credential encrypted with plugin_routerconfigs_encode().
+define('RCONFIG_SECRET_PREFIX', 'rcenc1:');
+
 define('RCONFIG_BACKUP_DAILY',   1);
 define('RCONFIG_BACKUP_WEEKLY',  7);
 define('RCONFIG_BACKUP_MONTHLY', 10);

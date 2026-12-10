@@ -346,3 +346,136 @@ it('views a backup inside the archive and refuses one outside it', function () {
 	rmdir($archive);
 	ini_set('memory_limit', $memory);
 });
+
+it('refuses backup and archive directories inside the Cacti directory', function () {
+	$inside  = $GLOBALS['config']['base_path'];
+	$outside = sys_get_temp_dir();
+
+	expect(plugin_routerconfigs_in_webroot($inside))->toBeTrue();
+	expect(plugin_routerconfigs_in_webroot($inside . '/plugins'))->toBeTrue();
+	expect(plugin_routerconfigs_in_webroot($outside))->toBeFalse();
+	expect(plugin_routerconfigs_in_webroot('/nonexistent-routerconfigs'))->toBeFalse();
+
+	$GLOBALS['__stub_overrides']['read_config_option'] = fn ($name, $force = false) => $name === 'routerconfigs_archive_path' ? $inside . '/plugins' : '';
+	expect(plugin_routerconfigs_archive_root())->toBeFalse();
+});
+
+it('accepts only host names and IP addresses as device and TFTP addresses', function () {
+	foreach (['192.0.2.1', 'router-1.example.net', 'fe80::1', 'core_sw'] as $good) {
+		expect(plugin_routerconfigs_valid_address($good))->toBeTrue();
+	}
+
+	foreach (['', ' 192.0.2.1', "192.0.2.1\nreload", '192.0.2.1;id', '-oProxy', str_repeat('a', 129), null] as $bad) {
+		expect(plugin_routerconfigs_valid_address($bad))->toBeFalse();
+	}
+});
+
+it('does not connect a device with a blank address to this host', function () {
+	$blank = new PHPSsh([], ['id' => 1, 'ipaddress' => ''], 'user', 'pass', '');
+	$ip    = new PHPSsh([], ['id' => 1, 'ipaddress' => '192.0.2.5'], 'user', 'pass', '');
+
+	expect($blank->ip())->toBe('');
+	expect($ip->ip())->toBe('192.0.2.5');
+
+	// A name resolves to its address; one that does not resolve stays blank.
+	expect((new PHPSsh([], ['id' => 1, 'ipaddress' => 'localhost'], 'user', 'pass', ''))->ip())->toMatch('/^127\./');
+	expect((new PHPSsh([], ['id' => 1, 'ipaddress' => 'routerconfigs-test.invalid'], 'user', 'pass', ''))->ip())->toBe('');
+});
+
+it('refuses to type a TFTP server holding a newline into the device', function () {
+	$ssh                  = new RouterconfigsTestHardenedSsh(['copytftp' => 'copy run tftp://%SERVER%/%FILE%'], '192.0.2.1');
+	$ssh->device          = ['id' => 1, 'tftpserver' => "192.0.2.9\nreload"];
+	$ssh->isAlwaysEnabled = true;
+
+	expect($ssh->Download('router.cfg', '/tmp/'))->toBeFalse();
+	expect($ssh->error())->toBe(5);
+});
+
+it('receives an internal SCP download through a renamed temporary file', function () {
+	$dir = sys_get_temp_dir() . '/rc-scp-' . uniqid();
+	mkdir($dir);
+	symlink('/etc/hostname', $dir . '/router.cfg');
+
+	$scp = new class (['configfile' => 'startup-config'], ['id' => 1, 'ipaddress' => '192.0.2.1'], 'user', 'pass', '') extends PHPScp {
+		public $test_ok = true;
+
+		protected function sshScpRecv($source, $destination) {
+			return $this->test_ok && file_put_contents($destination, "hostname r1\n") !== false;
+		}
+
+		function Log($message) {
+		}
+	};
+
+	// A link planted at the destination is replaced, not written through.
+	expect($scp->Download('router.cfg', $dir . '/'))->toBeTrue();
+	expect(is_link($dir . '/router.cfg'))->toBeFalse();
+	expect(file_get_contents($dir . '/router.cfg'))->toBe("hostname r1\n");
+
+	$scp->test_ok = false;
+	expect($scp->Download('other.cfg', $dir . '/'))->toBeFalse();
+	expect(glob($dir . '/.scp-*'))->toBe([]);
+
+	// No writable destination directory.
+	expect($scp->Download('router.cfg', $dir . '/missing/'))->toBeFalse();
+
+	unlink($dir . '/router.cfg');
+	rmdir($dir);
+});
+
+it('encrypts stored credentials once a key is configured and still reads legacy values', function () {
+	$legacy = plugin_routerconfigs_encode('s3cret');
+
+	expect(plugin_routerconfigs_decode($legacy))->toBe('s3cret');
+
+	$GLOBALS['routerconfigs_secret_key'] = 'an administrator chosen secret';
+
+	try {
+		$stored = plugin_routerconfigs_encode('s3cret');
+
+		expect($stored)->toStartWith(RCONFIG_SECRET_PREFIX);
+		expect($stored)->not->toContain(base64_encode('s3cret'));
+		expect(plugin_routerconfigs_decode($stored))->toBe('s3cret');
+		expect(plugin_routerconfigs_decode($legacy))->toBe('s3cret');
+
+		// Tampered, truncated, or keyed with another secret: nothing is returned.
+		expect(plugin_routerconfigs_decode(RCONFIG_SECRET_PREFIX . 'AAAA'))->toBe('');
+		expect(plugin_routerconfigs_decode(substr($stored, 0, -4) . 'AAAA'))->toBe('');
+
+		$GLOBALS['routerconfigs_secret_key'] = 'a different administrator secret';
+		expect(plugin_routerconfigs_decode($stored))->toBe('');
+	} finally {
+		unset($GLOBALS['routerconfigs_secret_key']);
+	}
+
+	// Too short to be a key.
+	$GLOBALS['routerconfigs_secret_key'] = 'short';
+	expect(plugin_routerconfigs_secret_key())->toBeFalse();
+	unset($GLOBALS['routerconfigs_secret_key']);
+})->skip(!function_exists('sodium_crypto_secretbox'), 'needs the sodium extension');
+
+it('re-stores legacy account credentials encrypted when they are next used', function () {
+	$legacy = plugin_routerconfigs_encode('pw');
+
+	$GLOBALS['routerconfigs_secret_key'] = 'an administrator chosen secret';
+
+	try {
+		$GLOBALS['__stub_overrides']['db_fetch_row_prepared'] = fn ($sql, $params) => [
+			'id' => 4, 'username' => 'admin', 'password' => $legacy, 'enablepw' => '',
+		];
+
+		$info = plugin_routerconfigs_retrieve_account(9);
+
+		expect($info['password'])->toBe('pw');
+		expect($info['enablepw'])->toBe('');
+
+		$updates = array_values(array_filter($GLOBALS['__test_db_calls'], fn ($call) => $call['fn'] === 'db_execute_prepared'));
+
+		expect($updates)->toHaveCount(1);
+		expect($updates[0]['sql'])->toContain('SET password = ?');
+		expect($updates[0]['params'][0])->toStartWith(RCONFIG_SECRET_PREFIX);
+		expect($updates[0]['params'][1])->toBe(4);
+	} finally {
+		unset($GLOBALS['routerconfigs_secret_key']);
+	}
+})->skip(!function_exists('sodium_crypto_secretbox'), 'needs the sodium extension');

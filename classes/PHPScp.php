@@ -146,7 +146,23 @@ class PHPScp extends PHPConnection implements ShellSsh {
 			$this->Log("DEBUG: Using PHP Internal 'ssh2_scp_recv' command");
 			$this->Log("DEBUG: Attempting to download '$scp_source' to '$scp_dest'");
 
-			return $this->sshScpRecv($scp_source, $scp_dest);
+			// Receive into a new private file and rename it into place, so a
+			// link planted at the destination is replaced instead of followed.
+			// tempnam() would fall back to the system temporary directory.
+			$dir  = dirname($scp_dest);
+			$temp = is_dir($dir) && is_writable($dir) ? @tempnam($dir, '.scp-') : false;
+
+			if ($temp === false) {
+				return false;
+			}
+
+			if (!$this->sshScpRecv($scp_source, $temp) || !@rename($temp, $scp_dest)) {
+				@unlink($temp);
+
+				return false;
+			}
+
+			return true;
 		} else {
 			$this->Log("DEBUG: Using external '$scp_path' command");
 

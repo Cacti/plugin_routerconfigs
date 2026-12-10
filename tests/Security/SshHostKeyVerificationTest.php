@@ -299,8 +299,14 @@ describe('plugin_routerconfigs_should_try_next_connection: transport fallback', 
 		expect(plugin_routerconfigs_should_try_next_connection(RCONFIG_CONNECT_BOTH, 'PHPSsh', 4))->toBeFalse();
 	});
 
-	it('retains the legacy SSH-to-Telnet fallback when verification is off', function () {
+	it('retains the legacy SSH-to-Telnet fallback when verification is off and fallback is allowed', function () {
+		$GLOBALS['__t_opt']['routerconfigs_telnet_fallback'] = 'on';
+
 		expect(plugin_routerconfigs_should_try_next_connection(RCONFIG_CONNECT_BOTH, 'PHPSsh', 1))->toBeTrue();
+	});
+
+	it('does not fall back to Telnet unless the fallback is allowed', function () {
+		expect(plugin_routerconfigs_should_try_next_connection(RCONFIG_CONNECT_BOTH, 'PHPSsh', 1))->toBeFalse();
 	});
 
 	it('retains normal transport handling for SCP-only failures', function () {

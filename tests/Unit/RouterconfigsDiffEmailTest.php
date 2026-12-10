@@ -494,6 +494,11 @@ it('reduces secret-like lines to their first word and opens blocks only in their
 		[' certificate <secret hidden>', '  <secret hidden>', '  <secret hidden>', '  quit', 'next'],
 	],
 	'pem on one line'              => [['-----BEGIN X-----PLACEHOLDER-----END X-----', 'hostname r1'], ['<secret hidden>', 'hostname r1']],
+	'aruba mgmt-user'              => [['mgmt-user admin root PLACEHOLDER'], ['mgmt-user <secret hidden>']],
+	'extreme encrypted account'    => [['configure account admin encrypted "PLACEHOLDER"'], ['configure <secret hidden>']],
+	'hashed value'                 => [['username admin hash PLACEHOLDER'], ['username <secret hidden>']],
+	'cipher text'                  => [['set auth cipher PLACEHOLDER'], ['set <secret hidden>']],
+	'fortios ENC value'            => [['set value ENC PLACEHOLDER'], ['set <secret hidden>']],
 ]);
 
 it('reports where an unclosed block opened', function () {
