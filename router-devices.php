@@ -512,9 +512,12 @@ function save_devices() {
 		$save['enabled'] = '';
 	}
 
+	$ipaddress  = get_nfilter_request_var('ipaddress');
+	$tftpserver = get_nfilter_request_var('tftpserver');
+
 	$save['hostname']    = get_nfilter_request_var('hostname');
-	$save['ipaddress']   = trim(get_nfilter_request_var('ipaddress'));
-	$save['tftpserver']  = trim(get_nfilter_request_var('tftpserver'));
+	$save['ipaddress']   = is_string($ipaddress) ? trim($ipaddress) : '';
+	$save['tftpserver']  = is_string($tftpserver) ? trim($tftpserver) : '';
 	$save['directory']   = get_nfilter_request_var('directory');
 	$save['account']     = get_nfilter_request_var('account');
 	$save['devicetype']  = get_nfilter_request_var('devicetype');

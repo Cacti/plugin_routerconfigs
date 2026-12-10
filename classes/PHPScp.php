@@ -164,7 +164,7 @@ class PHPScp extends PHPConnection implements ShellSsh {
 		} else {
 			$this->Log("DEBUG: Using external '$scp_path' command");
 
-			$scp_args = cacti_escapeshellarg($this->user . '@' . $this->server . ':' . $scp_source) . ' ' . cacti_escapeshellarg($scp_dest);
+			$scp_args = cacti_escapeshellarg($this->user . '@' . $this->socketHost($this->server) . ':' . $scp_source) . ' ' . cacti_escapeshellarg($scp_dest);
 
 			$this->Log("DEBUG: Using external '$scp_path' command with \"$scp_args\"");
 

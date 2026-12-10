@@ -54,4 +54,12 @@ it('passes the external scp source and destination as single quoted arguments', 
 		'/usr/bin/scp',
 		cacti_escapeshellarg('admin $(id)@192.0.2.1:/cfg;touch /tmp/pwned') . ' ' . cacti_escapeshellarg("/var/backups/router.cfg'x"),
 	]]);
+
+	// scp needs an IPv6 host in brackets to find the path after it.
+	$calls = [];
+	$scp6  = new PHPScp(['configfile' => '/cfg'], ['id' => 1, 'ipaddress' => '2001:db8::1'], 'admin', 'pw', '');
+
+	$scp6->Download('router.cfg', '/var/backups/');
+
+	expect($calls[0][1])->toBe(cacti_escapeshellarg('admin@[2001:db8::1]:/cfg') . ' ' . cacti_escapeshellarg('/var/backups/router.cfg'));
 });
