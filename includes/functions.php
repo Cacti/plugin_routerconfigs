@@ -918,13 +918,15 @@ function plugin_routerconfigs_staging_dir($parent) {
  * default umask is readable by other users, and the staging directory's
  * own 0700 mode no longer protects it once it is moved.
  *
- * @param string $file        The staged file.
- * @param string $destination The final path.
+ * @param string   $file        The staged file.
+ * @param string   $destination The final path.
+ * @param int|null $mode        The mode to set first, or null to keep the
+ *                              file's umask-based mode; defaults to 0600.
  *
  * @return bool True if the file was restricted and moved into place.
  */
-function plugin_routerconfigs_staging_publish($file, $destination) {
-	return is_file($file) && @chmod($file, 0600) && @rename($file, $destination);
+function plugin_routerconfigs_staging_publish($file, $destination, ?int $mode = 0600) {
+	return is_file($file) && ($mode === null || @chmod($file, $mode)) && @rename($file, $destination);
 }
 
 /**
@@ -2263,14 +2265,19 @@ function plugin_routerconfigs_download_config(&$device, $backuptime, $buffer_deb
 				$connection->Log("WARNING: Overwriting existing file '$savename'");
 			}
 
-			$file = @fopen($savename, 'w');
+			// Write in a private staging directory and rename the finished file
+			// over the destination, so a link planted at the predictable name
+			// is replaced rather than written through. The archive keeps its
+			// usual permissions, since the web server may read it as another user.
+			$staging = plugin_routerconfigs_staging_dir($archivepath);
+			$staged  = $staging === false ? false : $staging . DIRECTORY_SEPARATOR . 'archive';
+			$file    = $staged !== false && @file_put_contents($staged, $data) === strlen($data) && plugin_routerconfigs_staging_publish($staged, $savename, null);
+
+			plugin_routerconfigs_staging_remove($staging);
 
 			if ($file === false) {
-				$connection->Log("ERROR: Failed to open file '$savename' for writing");
+				$connection->Log("ERROR: Failed to write file '$savename'");
 			} else {
-				@fwrite($file, $data);
-				@fclose($file);
-
 				clearstatcache();
 				$filesize = @filesize("$savename");
 

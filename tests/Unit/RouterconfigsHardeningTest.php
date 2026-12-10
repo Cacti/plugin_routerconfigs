@@ -657,3 +657,20 @@ it('refuses stored backups inside the Cacti directory when the archive is above 
 		unlink($link);
 	}
 });
+it('publishes an archive file over a planted link while keeping its umask mode', function () {
+	$dir = sys_get_temp_dir() . '/rc-archive-publish-' . uniqid();
+	mkdir($dir);
+	symlink('/etc/hostname', $dir . '/router-2026-12-10-0100');
+
+	$staging = plugin_routerconfigs_staging_dir($dir);
+	file_put_contents($staging . '/archive', "hostname r1\n");
+	chmod($staging . '/archive', 0640);
+
+	expect(plugin_routerconfigs_staging_publish($staging . '/archive', $dir . '/router-2026-12-10-0100', null))->toBeTrue();
+	expect(is_link($dir . '/router-2026-12-10-0100'))->toBeFalse();
+	expect(fileperms($dir . '/router-2026-12-10-0100') & 0777)->toBe(0640);
+
+	plugin_routerconfigs_staging_remove($staging);
+	unlink($dir . '/router-2026-12-10-0100');
+	rmdir($dir);
+});
