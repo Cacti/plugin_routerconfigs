@@ -458,7 +458,7 @@ it('re-stores legacy account credentials encrypted when they are next used', fun
 	}
 })->skip(!function_exists('sodium_crypto_secretbox'), 'needs the sodium extension');
 
-it('finds a prompt that contains the masked password and keeps it out of the transcript', function () {
+it('finds a prompt that contains the password and keeps it out of the transcript', function () {
 	[$local, $device] = stream_socket_pair(STREAM_PF_UNIX, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
 
 	fwrite($device, "lab-router#\n");
@@ -471,7 +471,8 @@ it('finds a prompt that contains the masked password and keeps it out of the tra
 	expect($ssh->GetResponse($response, 'router#'))->toBe(0);
 	expect($ssh->prompt())->toBe(LinePrompt::Enabled);
 	expect($ssh->getDebug())->toBe("lab-__password__\n");
-	expect($response)->not->toContain('router#');
+	// The caller gets the raw reply, for example to match a post-login prompt.
+	expect($response)->toBe("lab-router#\n");
 
 	fclose($device);
 });
@@ -631,4 +632,28 @@ it('publishes an SFTP download through a private staging directory', function ()
 
 	unlink($dir . '/router.cfg');
 	rmdir($dir);
+});
+
+it('refuses stored backups inside the Cacti directory when the archive is above it', function () {
+	$base  = realpath($GLOBALS['config']['base_path']);
+	$above = dirname($base);
+
+	$GLOBALS['__stub_overrides']['read_config_option'] = fn ($name, $force = false) => $name === 'routerconfigs_archive_path' ? $above : '';
+
+	// The Cacti INFO-like files under the plugin are inside Cacti: never read or removed.
+	expect(plugin_routerconfigs_backup_path(['directory' => $base . '/plugins/routerconfigs', 'filename' => 'INFO']))->toBeFalse();
+	expect(plugin_routerconfigs_backup_path(['directory' => $base . '/plugins/routerconfigs', 'filename' => 'INFO'], false))->toBeFalse();
+
+	// A link beside Cacti that points into it is refused as well.
+	$link = $above . '/rc-into-cacti-' . uniqid();
+
+	if (!@symlink($base . '/plugins/routerconfigs/INFO', $link)) {
+		$this->markTestSkipped('Cannot create a link beside the Cacti directory');
+	}
+
+	try {
+		expect(plugin_routerconfigs_backup_path(['directory' => $above, 'filename' => basename($link)]))->toBeFalse();
+	} finally {
+		unlink($link);
+	}
 });

@@ -817,7 +817,9 @@ abstract class PHPConnection {
 	 *
 	 * @param string $response Reference, appended with the raw data read
 	 *                         from the stream.
-	 * @param string $pass     A password value to mask in the read data;
+	 * @param string $pass     A password value to mask in the debug
+	 *                         transcript and log; the response itself is
+	 *                         returned unmasked for prompt matching;
 	 *                         defaults to null.
 	 *
 	 * @return int 0 once a recognized prompt is found or the stream
@@ -847,17 +849,17 @@ abstract class PHPConnection {
 			}
 
 			if ($buf !== false) {
-				// Detect prompts on the raw line; only the copies kept or logged
-				// are masked, so a password that also appears in a prompt cannot
-				// hide the prompt.
+				// Detect prompts on the raw line and return it unmasked, so a
+				// password that also appears in a prompt cannot hide the prompt;
+				// only the transcript and log copies are masked.
 				$raw = $buf;
 
 				if ($pass != null) {
 					$buf = str_replace($pass,'__password__',$buf);
 				}
 
-				$data .= $buf;
-				$response .= $buf;
+				$data .= $raw;
+				$response .= $raw;
 
 				$this->debug .= $buf;
 

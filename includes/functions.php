@@ -988,7 +988,8 @@ function plugin_routerconfigs_backup_path(array $backup, bool $for_read = true) 
 
 	$dir = rtrim($dir, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
 
-	if (!str_starts_with($dir, $root)) {
+	// An archive root above Cacti must still never reach into Cacti itself.
+	if (!str_starts_with($dir, $root) || plugin_routerconfigs_in_webroot($dir)) {
 		return false;
 	}
 
@@ -996,7 +997,7 @@ function plugin_routerconfigs_backup_path(array $backup, bool $for_read = true) 
 	$resolved = realpath($path);
 
 	// A symlink inside the archive must not lead back out of it.
-	if ($resolved !== false && !str_starts_with($resolved, $root)) {
+	if ($resolved !== false && (!str_starts_with($resolved, $root) || plugin_routerconfigs_in_webroot(dirname($resolved)))) {
 		return false;
 	}
 
