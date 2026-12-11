@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Cacti\n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-11-13 14:35-0500\n"
+"POT-Creation-Date: 2026-12-10 18:55-0500\n"
 "PO-Revision-Date: 2026-11-24 19:00+0000\n"
 "Last-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\n"
 "Language-Team: Yoruba\n"
@@ -246,8 +246,18 @@ msgid "Enable Password"
 msgstr "Ọ̀rọ̀ Aṣínà Ìmúṣiṣẹ́"
 
 #: includes/arrays.php
-msgid "Your Enable Password, if required."
-msgstr "Ọ̀rọ̀ Aṣínà Ìṣiṣẹ́ rẹ, bí a bá béèrè fún un."
+msgid "Your Enable Password, if required. When editing an account, leave it blank to keep the saved Enable Password."
+msgstr ""
+
+#: includes/arrays.php
+#, fuzzy
+#| msgid "Enable Password"
+msgid "Clear Enable Password"
+msgstr "Ọ̀rọ̀ Aṣínà Ìmúṣiṣẹ́"
+
+#: includes/arrays.php
+msgid "Check this box to remove the saved Enable Password from this account."
+msgstr ""
 
 #: includes/arrays.php
 msgid "Enable Device"
@@ -646,6 +656,14 @@ msgid "Record each device's SSH host key on first connect and refuse to send cre
 msgstr "Kọ kọ́kọ́rọ́ olùgbàlejò SSH ti ẹ̀rọ kọ̀ọ̀kan sílẹ̀ ní ìsopọ̀ àkọ́kọ́ kí o sì kọ̀ láti fi ìwé-ẹ̀rí ìwọlé ránṣẹ́ tí ó bá yípadà lẹ́yìn náà. Ipò SSH/Telnet kò ní padà sẹ́yìn sí Telnet nígbà tí ìjẹ́rìísí bá ń ṣiṣẹ́. Lẹ́yìn ìyípadà kọ́kọ́rọ́ tí ó tọ́, lo ìgbésẹ̀ ẹ̀rọ láti pa kọ́kọ́rọ́ olùgbàlejò tí a tọ́jú rẹ́."
 
 #: includes/arrays.php
+msgid "Allow Telnet Fallback"
+msgstr ""
+
+#: includes/arrays.php
+msgid "When checked, a device using the SSH/Telnet connection type that cannot be reached over SSH is retried over Telnet, which sends the login and enable passwords unencrypted. Ignored while Verify SSH Host Keys is checked. Devices set to Telnet always use Telnet."
+msgstr ""
+
+#: includes/arrays.php
 msgid "TFTP Server IP"
 msgstr "IP Olùpèsè TFTP"
 
@@ -658,7 +676,9 @@ msgid "TFTP Backup Directory Path"
 msgstr "Ọ̀nà Àkójọpọ̀ Àfẹ̀yìntì TFTP"
 
 #: includes/arrays.php
-msgid "The path to where your Configs will be backed up, it must be the path that the local TFTP Server writes to."
+#, fuzzy
+#| msgid "The path to where your Configs will be backed up, it must be the path that the local TFTP Server writes to."
+msgid "The path to where your Configs will be backed up, it must be the path that the local TFTP Server writes to. It must be outside the Cacti directory, so the web server never serves it."
 msgstr "Ọ̀nà sí ibi tí a óò ti ṣe àfẹ̀yìntì àwọn ìṣètò rẹ, ó gbọ́dọ̀ jẹ́ ọ̀nà tí Olùpèsè TFTP agbègbè ń kọ sí."
 
 #: includes/arrays.php
@@ -666,8 +686,10 @@ msgid "Archive Directory Path"
 msgstr "Ọ̀nà Àkójọpọ̀ Fáìlì Ìpamọ́"
 
 #: includes/arrays.php
-msgid "The path to where your Configs will be archived (moved from TFTP directory)"
-msgstr "Ọ̀nà sí ibi tí a óò fi àwọn ìṣètò rẹ pamọ́ sí (tí a gbé kúrò nínú àkójọpọ̀ fáìlì TFTP)"
+#, fuzzy
+#| msgid "The path to where your Configs will be backed up, it must be the path that the local TFTP Server writes to."
+msgid "The path to where your Configs will be archived (moved from TFTP directory). It must be an absolute path outside the Cacti directory, so the web server never serves it."
+msgstr "Ọ̀nà sí ibi tí a óò ti ṣe àfẹ̀yìntì àwọn ìṣètò rẹ, ó gbọ́dọ̀ jẹ́ ọ̀nà tí Olùpèsè TFTP agbègbè ń kọ sí."
 
 #: includes/arrays.php
 msgid "Email Options"
@@ -785,7 +807,9 @@ msgid "NOTICE: Starting automatic backup"
 msgstr "ÌFITÓNILÉTÍ: Ń bẹ̀rẹ̀ àtìlẹ́yìn aládàáni"
 
 #: includes/functions.php
-msgid "FATAL: TFTP Backup Path is not set or is not a directory"
+#, fuzzy
+#| msgid "FATAL: TFTP Backup Path is not set or is not a directory"
+msgid "FATAL: TFTP Backup Path is not set, is not a directory, or is inside the Cacti directory"
 msgstr "ÀṢÌṢE PÀTÀKÌ: A kò ṣètò Ọ̀nà Àfẹ̀yìntì TFTP tàbí kì í ṣe àpò-ìpamọ́"
 
 #: includes/functions.php
@@ -853,8 +877,14 @@ msgid "STATS: "
 msgstr "ÌṢIRÒ: "
 
 #: includes/functions.php
-msgid "ERROR: Backup Path is not set or is not a directory"
+#, fuzzy
+#| msgid "ERROR: Backup Path is not set or is not a directory"
+msgid "ERROR: Backup Path is not set, is not a directory, or is inside the Cacti directory"
 msgstr "ÀṢÌṢE: A kò ṣètò Ọ̀nà Àfipamọ́ tàbí kì í ṣe àpò ìkówèé"
+
+#: includes/functions.php
+msgid "ERROR: Archive Path is not set, not an absolute path, not a directory, or inside the Cacti directory; skipping retention"
+msgstr ""
 
 #: includes/functions.php
 #, php-format
@@ -863,13 +893,18 @@ msgstr "ÌKÌLỌ̀: Àkókò ìpamọ́ '%s' kò tọ́, ó ń lo àtìbẹ̀r�
 
 #: includes/functions.php
 #, php-format
-msgid "STATS: Backup now running since %s"
-msgstr "ÌṢIRÒ: Ìfipamọ́ ń ṣiṣẹ́ báyìí láti %s"
+msgid "WARNING: Backup id %s is not inside the Archive Path; its file was not removed"
+msgstr ""
 
 #: includes/functions.php
 #, php-format
 msgid "WARN: Backup already running since %s"
 msgstr "ÌKÌLỌ̀: Àfẹ̀yìntì ti ń ṣiṣẹ́ tẹ́lẹ̀ láti %s"
+
+#: includes/functions.php
+#, php-format
+msgid "STATS: Backup now running since %s"
+msgstr "ÌṢIRÒ: Ìfipamọ́ ń ṣiṣẹ́ báyìí láti %s"
 
 #: includes/functions.php
 #, php-format
@@ -902,6 +937,10 @@ msgid "Redaction block on line %d of the new backup never closed; following line
 msgstr "Àkójọ ìfipamọ́-ọ̀rọ̀ ní ìlà %d ti àkọ́pamọ́ tuntun kò tíì tì rí; àwọn ìlà tí ó tẹ̀lé wà ní ìpamọ́."
 
 #: includes/functions.php
+msgid "ERROR: The Archive Path is not set, not an absolute path, not a directory, or inside the Cacti directory"
+msgstr ""
+
+#: includes/functions.php
 #, php-format
 msgid "ERROR: The hostname of Device '%s' is not valid as a backup file name; edit the Device and use only hostname or IP address characters"
 msgstr "ÀṢÌṢE: Orúkọ olùgbàlejò ti Ẹ̀rọ '%s' kò tọ́ gẹ́gẹ́ bí orúkọ fáìlì àfipamọ́; ṣàtúnṣe Ẹ̀rọ náà kí o sì lo àwọn lẹ́tà orúkọ olùgbàlejò tàbí àdírẹ́sì IP nìkan"
@@ -913,12 +952,18 @@ msgstr "ÀṢÌṢE: Kò sí olùpèsè TFTP tí a ṣètò fún Ẹ̀rọ '%s';
 
 #: includes/functions.php
 #, php-format
+msgid "NOTICE: The login for Device '%s' was sent over unencrypted Telnet"
+msgstr ""
+
+#: includes/functions.php
+#, php-format
 msgid "ERROR: SSH host key verification failed for Device '%s'; refusing to send credentials or fall back to Telnet"
 msgstr "ÀṢÌṢE: Ìjẹ́rìísí kọ́kọ́rọ́ olùgbàlejò SSH kùnà fún Ẹ̀rọ '%s'; ó kọ̀ láti fi àwọn ẹ̀rí ìwọlé ránṣẹ́ tàbí láti padà sẹ́yìn sí Telnet"
 
 #: includes/functions.php
-#, php-format
-msgid "ERROR: SSH connection failed for Device '%s'; Telnet fallback is disabled while SSH host key verification is enabled"
+#, fuzzy, php-format
+#| msgid "ERROR: SSH connection failed for Device '%s'; Telnet fallback is disabled while SSH host key verification is enabled"
+msgid "ERROR: SSH connection failed for Device '%s'; it is not retried over Telnet unless 'Allow Telnet Fallback' is checked and 'Verify SSH Host Keys' is unchecked"
 msgstr "ÀṢÌṢE: Ìsopọ̀ SSH kùnà fún Ẹ̀rọ '%s'; ìpadàsẹ́yìn sí Telnet wà ní àìṣiṣẹ́ nígbà tí ìjẹ́rìísí kọ́kọ́rọ́ olùgbàlejò SSH bá ṣiṣẹ́"
 
 #: includes/functions.php
@@ -941,13 +986,13 @@ msgid "The selected %s is not valid; no devices were changed."
 msgstr "%s tí a yàn kò tọ́; kò sí àwọn Ẹ̀rọ kankan tí a yí padà."
 
 #: includes/functions.php
-msgid "File path validation failed"
-msgstr "Ìfìdí-òdodo ọ̀nà fáìlì kùnà"
-
-#: includes/functions.php
 #, php-format
 msgid "File '%s' failed to load"
 msgstr "Fáìlì '%s' kùnà láti wọlé"
+
+#: includes/functions.php
+msgid "File path validation failed"
+msgstr "Ìfìdí-òdodo ọ̀nà fáìlì kùnà"
 
 #: includes/functions.php
 #, php-format
@@ -1131,6 +1176,10 @@ msgid "Return"
 msgstr "Padà"
 
 #: router-accounts.php
+msgid "The credentials were not saved: $routerconfigs_secret_key is set in include/config.php, but it is shorter than 16 characters or the PHP sodium extension is not available."
+msgstr ""
+
+#: router-accounts.php
 #, php-format
 msgid "Account: [edit: %s]"
 msgstr "Àkọọ́lẹ̀: [ṣàtúnṣe: %s]"
@@ -1288,6 +1337,28 @@ msgstr "Kò sí Àwọn Àyípadà kankan"
 msgid "Error, you must have backups for each device."
 msgstr "Àṣìṣe, o gbọ́dọ̀ ní àwọn àkọsílẹ̀ àfipamọ́ fún ẹ̀rọ kọ̀ọ̀kan."
 
+#: router-compare.php
+#, php-format
+msgid "Unable to find backup id %s"
+msgstr ""
+
+#: router-compare.php
+#, fuzzy, php-format
+#| msgid "File path validation failed"
+msgid "File path validation failed for backup id %s"
+msgstr "Ìfìdí-òdodo ọ̀nà fáìlì kùnà"
+
+#: router-compare.php
+#, php-format
+msgid "File '%s' (%s) missing"
+msgstr ""
+
+#: router-compare.php
+#, fuzzy, php-format
+#| msgid "File '%s' failed to load"
+msgid "File '%s' (%s) failed to load"
+msgstr "Fáìlì '%s' kùnà láti wọlé"
+
 #: router-devices.php
 #, php-format
 msgid "Debug for %s (%s)<br><br>"
@@ -1367,6 +1438,10 @@ msgstr "O gbọ́dọ̀ yan ó kéré jù Ẹ̀rọ Olùdarí (Router) kan."
 #: router-devices.php
 msgid "The Hostname is not valid. Use only letters, digits, spaces and the characters . - _ : and do not use path separators or \"..\"."
 msgstr "Orúkọ Olùgbàlejò kò wúlò. Lo àwọn lẹ́tà, nọ́ńbà, ààyè àti àwọn àmì . - _ : nìkan, má sì lo àwọn ìpínyà ipa-ọ̀nà tàbí \"..\"."
+
+#: router-devices.php
+msgid "The IP Address is required, and it and the TFTP Server must be a host name or IP address without spaces."
+msgstr ""
 
 #: router-devices.php
 msgid "The selected Schedule Type or Rerun Every is not valid."
@@ -1605,3 +1680,8 @@ msgstr "RouterConfigs"
 msgid "Routers"
 msgstr "Àwọn Ráútà"
 
+#~ msgid "Your Enable Password, if required."
+#~ msgstr "Ọ̀rọ̀ Aṣínà Ìṣiṣẹ́ rẹ, bí a bá béèrè fún un."
+
+#~ msgid "The path to where your Configs will be archived (moved from TFTP directory)"
+#~ msgstr "Ọ̀nà sí ibi tí a óò fi àwọn ìṣètò rẹ pamọ́ sí (tí a gbé kúrò nínú àkójọpọ̀ fáìlì TFTP)"
