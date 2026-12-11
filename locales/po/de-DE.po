@@ -4,7 +4,19 @@
 # FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
 #
 msgid ""
-msgstr "Project-Id-Version: \nReport-Msgid-Bugs-To: developers@cacti.net\nPOT-Creation-Date: 2026-11-13 14:35-0500\nPO-Revision-Date: 2026-11-26 10:48+0000\nLast-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\nLanguage-Team: German <https://translate.cacti.net/projects/cacti/routerconfigs/de/>\nLanguage: de-DE\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nPlural-Forms: nplurals=2; plural=n != 1;\nX-Generator: Weblate 5.11.4\n"
+msgstr ""
+"Project-Id-Version: \n"
+"Report-Msgid-Bugs-To: developers@cacti.net\n"
+"POT-Creation-Date: 2026-12-10 18:55-0500\n"
+"PO-Revision-Date: 2026-11-26 10:48+0000\n"
+"Last-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\n"
+"Language-Team: German <https://translate.cacti.net/projects/cacti/routerconfigs/de/>\n"
+"Language: de-DE\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+"X-Generator: Weblate 5.11.4\n"
 
 #: includes/arrays.php
 msgid "Delete"
@@ -235,8 +247,18 @@ msgid "Enable Password"
 msgstr "Enable-Passwort"
 
 #: includes/arrays.php
-msgid "Your Enable Password, if required."
-msgstr "Ihr Enable-Passwort, falls erforderlich."
+msgid "Your Enable Password, if required. When editing an account, leave it blank to keep the saved Enable Password."
+msgstr ""
+
+#: includes/arrays.php
+#, fuzzy
+#| msgid "Enable Password"
+msgid "Clear Enable Password"
+msgstr "Enable-Passwort"
+
+#: includes/arrays.php
+msgid "Check this box to remove the saved Enable Password from this account."
+msgstr ""
 
 #: includes/arrays.php
 msgid "Enable Device"
@@ -635,6 +657,14 @@ msgid "Record each device's SSH host key on first connect and refuse to send cre
 msgstr "Speichert den SSH-Host-Schlüssel jedes Geräts bei der ersten Verbindung und verweigert das Senden von Anmeldedaten, falls er sich später ändert. Der SSH/Telnet-Modus fällt bei aktivierter Überprüfung nicht auf Telnet zurück. Verwenden Sie nach einer legitimen Schlüsseländerung die Geräteaktion, um den gespeicherten Host-Schlüssel zu löschen."
 
 #: includes/arrays.php
+msgid "Allow Telnet Fallback"
+msgstr ""
+
+#: includes/arrays.php
+msgid "When checked, a device using the SSH/Telnet connection type that cannot be reached over SSH is retried over Telnet, which sends the login and enable passwords unencrypted. Ignored while Verify SSH Host Keys is checked. Devices set to Telnet always use Telnet."
+msgstr ""
+
+#: includes/arrays.php
 msgid "TFTP Server IP"
 msgstr "TFTP-Server-IP"
 
@@ -647,7 +677,9 @@ msgid "TFTP Backup Directory Path"
 msgstr "TFTP-Backup-Verzeichnispfad"
 
 #: includes/arrays.php
-msgid "The path to where your Configs will be backed up, it must be the path that the local TFTP Server writes to."
+#, fuzzy
+#| msgid "The path to where your Configs will be backed up, it must be the path that the local TFTP Server writes to."
+msgid "The path to where your Configs will be backed up, it must be the path that the local TFTP Server writes to. It must be outside the Cacti directory, so the web server never serves it."
 msgstr "Der Pfad, in dem Ihre Konfigurationen gesichert werden; dies muss der Pfad sein, in den der lokale TFTP-Server schreibt."
 
 #: includes/arrays.php
@@ -655,8 +687,10 @@ msgid "Archive Directory Path"
 msgstr "Archiv-Verzeichnispfad"
 
 #: includes/arrays.php
-msgid "The path to where your Configs will be archived (moved from TFTP directory)"
-msgstr "Der Pfad, in dem Ihre Konfigurationen archiviert werden (aus dem TFTP-Verzeichnis verschoben)"
+#, fuzzy
+#| msgid "The path to where your Configs will be backed up, it must be the path that the local TFTP Server writes to."
+msgid "The path to where your Configs will be archived (moved from TFTP directory). It must be an absolute path outside the Cacti directory, so the web server never serves it."
+msgstr "Der Pfad, in dem Ihre Konfigurationen gesichert werden; dies muss der Pfad sein, in den der lokale TFTP-Server schreibt."
 
 #: includes/arrays.php
 msgid "Email Options"
@@ -774,7 +808,9 @@ msgid "NOTICE: Starting automatic backup"
 msgstr "HINWEIS: Automatische Sicherung wird gestartet"
 
 #: includes/functions.php
-msgid "FATAL: TFTP Backup Path is not set or is not a directory"
+#, fuzzy
+#| msgid "FATAL: TFTP Backup Path is not set or is not a directory"
+msgid "FATAL: TFTP Backup Path is not set, is not a directory, or is inside the Cacti directory"
 msgstr "FATAL: TFTP-Backup-Pfad ist nicht festgelegt oder ist kein Verzeichnis"
 
 #: includes/functions.php
@@ -842,8 +878,14 @@ msgid "STATS: "
 msgstr "STATS: "
 
 #: includes/functions.php
-msgid "ERROR: Backup Path is not set or is not a directory"
+#, fuzzy
+#| msgid "ERROR: Backup Path is not set or is not a directory"
+msgid "ERROR: Backup Path is not set, is not a directory, or is inside the Cacti directory"
 msgstr "FEHLER: Sicherungspfad ist nicht festgelegt oder ist kein Verzeichnis"
+
+#: includes/functions.php
+msgid "ERROR: Archive Path is not set, not an absolute path, not a directory, or inside the Cacti directory; skipping retention"
+msgstr ""
 
 #: includes/functions.php
 #, php-format
@@ -852,13 +894,18 @@ msgstr "WARNUNG: Aufbewahrungsdauer '%s' ist ungültig, Standardwert von 30 Tage
 
 #: includes/functions.php
 #, php-format
-msgid "STATS: Backup now running since %s"
-msgstr "STATS: Backup läuft jetzt seit %s"
+msgid "WARNING: Backup id %s is not inside the Archive Path; its file was not removed"
+msgstr ""
 
 #: includes/functions.php
 #, php-format
 msgid "WARN: Backup already running since %s"
 msgstr "WARNUNG: Backup läuft bereits seit %s"
+
+#: includes/functions.php
+#, php-format
+msgid "STATS: Backup now running since %s"
+msgstr "STATS: Backup läuft jetzt seit %s"
 
 #: includes/functions.php
 #, php-format
@@ -891,6 +938,10 @@ msgid "Redaction block on line %d of the new backup never closed; following line
 msgstr "Schwärzungsblock in Zeile %d der neuen Sicherung wurde nie geschlossen; nachfolgende Zeilen ausgeblendet."
 
 #: includes/functions.php
+msgid "ERROR: The Archive Path is not set, not an absolute path, not a directory, or inside the Cacti directory"
+msgstr ""
+
+#: includes/functions.php
 #, php-format
 msgid "ERROR: The hostname of Device '%s' is not valid as a backup file name; edit the Device and use only hostname or IP address characters"
 msgstr "FEHLER: Der Hostname von Gerät '%s' ist als Sicherungsdateiname ungültig; bearbeiten Sie das Gerät und verwenden Sie nur Zeichen für Hostnamen oder IP-Adressen"
@@ -902,12 +953,18 @@ msgstr "FEHLER: Für Gerät '%s' ist kein TFTP-Server festgelegt; legen Sie eine
 
 #: includes/functions.php
 #, php-format
+msgid "NOTICE: The login for Device '%s' was sent over unencrypted Telnet"
+msgstr ""
+
+#: includes/functions.php
+#, php-format
 msgid "ERROR: SSH host key verification failed for Device '%s'; refusing to send credentials or fall back to Telnet"
 msgstr "FEHLER: SSH-Hostschlüssel-Überprüfung für Gerät '%s' fehlgeschlagen; Senden von Anmeldedaten oder Fallback auf Telnet wird verweigert"
 
 #: includes/functions.php
-#, php-format
-msgid "ERROR: SSH connection failed for Device '%s'; Telnet fallback is disabled while SSH host key verification is enabled"
+#, fuzzy, php-format
+#| msgid "ERROR: SSH connection failed for Device '%s'; Telnet fallback is disabled while SSH host key verification is enabled"
+msgid "ERROR: SSH connection failed for Device '%s'; it is not retried over Telnet unless 'Allow Telnet Fallback' is checked and 'Verify SSH Host Keys' is unchecked"
 msgstr "FEHLER: SSH-Verbindung für Gerät '%s' fehlgeschlagen; Telnet-Fallback ist deaktiviert, solange die SSH-Hostschlüssel-Überprüfung aktiviert ist"
 
 #: includes/functions.php
@@ -930,13 +987,13 @@ msgid "The selected %s is not valid; no devices were changed."
 msgstr "Die Auswahl für %s ist ungültig; es wurden keine Geräte geändert."
 
 #: includes/functions.php
-msgid "File path validation failed"
-msgstr "Dateipfad-Validierung fehlgeschlagen"
-
-#: includes/functions.php
 #, php-format
 msgid "File '%s' failed to load"
 msgstr "Datei '%s' konnte nicht geladen werden"
+
+#: includes/functions.php
+msgid "File path validation failed"
+msgstr "Dateipfad-Validierung fehlgeschlagen"
 
 #: includes/functions.php
 #, php-format
@@ -1120,6 +1177,10 @@ msgid "Return"
 msgstr "Zurück"
 
 #: router-accounts.php
+msgid "The credentials were not saved: $routerconfigs_secret_key is set in include/config.php, but it is shorter than 16 characters or the PHP sodium extension is not available."
+msgstr ""
+
+#: router-accounts.php
 #, php-format
 msgid "Account: [edit: %s]"
 msgstr "Konto: [bearbeiten: %s]"
@@ -1277,6 +1338,28 @@ msgstr "Es gibt keine Änderungen"
 msgid "Error, you must have backups for each device."
 msgstr "Fehler: Sie müssen für jedes Gerät Backups haben."
 
+#: router-compare.php
+#, php-format
+msgid "Unable to find backup id %s"
+msgstr ""
+
+#: router-compare.php
+#, fuzzy, php-format
+#| msgid "File path validation failed"
+msgid "File path validation failed for backup id %s"
+msgstr "Dateipfad-Validierung fehlgeschlagen"
+
+#: router-compare.php
+#, php-format
+msgid "File '%s' (%s) missing"
+msgstr ""
+
+#: router-compare.php
+#, fuzzy, php-format
+#| msgid "File '%s' failed to load"
+msgid "File '%s' (%s) failed to load"
+msgstr "Datei '%s' konnte nicht geladen werden"
+
 #: router-devices.php
 #, php-format
 msgid "Debug for %s (%s)<br><br>"
@@ -1356,6 +1439,10 @@ msgstr "Sie müssen mindestens ein Router-Gerät auswählen."
 #: router-devices.php
 msgid "The Hostname is not valid. Use only letters, digits, spaces and the characters . - _ : and do not use path separators or \"..\"."
 msgstr "Der Hostname ist ungültig. Verwenden Sie nur Buchstaben, Ziffern, Leerzeichen sowie die Zeichen . - _ : und verwenden Sie keine Pfadtrennzeichen oder \"..\"."
+
+#: router-devices.php
+msgid "The IP Address is required, and it and the TFTP Server must be a host name or IP address without spaces."
+msgstr ""
 
 #: router-devices.php
 msgid "The selected Schedule Type or Rerun Every is not valid."
@@ -1593,6 +1680,12 @@ msgstr "RouterConfigs"
 #: setup.php
 msgid "Routers"
 msgstr "Router"
+
+#~ msgid "Your Enable Password, if required."
+#~ msgstr "Ihr Enable-Passwort, falls erforderlich."
+
+#~ msgid "The path to where your Configs will be archived (moved from TFTP directory)"
+#~ msgstr "Der Pfad, in dem Ihre Konfigurationen archiviert werden (aus dem TFTP-Verzeichnis verschoben)"
 
 #, fuzzy
 #~ msgid "FATAL: TFTP Server is not set"
