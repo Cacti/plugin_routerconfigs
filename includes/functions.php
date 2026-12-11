@@ -602,7 +602,7 @@ function plugin_routerconfigs_start($force = false, $simulate = false) {
 	$running  = (int) db_fetch_cell_prepared('SELECT value FROM settings WHERE name = ?', ['plugin_routerconfigs_running']);
 	$datetime = new DateTime();
 	$datetime->setTimestamp($running);
-	cacti_log(__('WARN: Backup already running since %s',$datetime->format('Y-m-d H:i:s'),'routerconfigs'), !$config['is_web'],'RCONFIG');
+	cacti_log(__('WARN: Backup already running since %s',$datetime->format('Y-m-d H:i:s'),'routerconfigs'), plugin_routerconfigs_log_output(),'RCONFIG');
 	exit();
 	// @codeCoverageIgnoreEnd
 }
@@ -652,7 +652,7 @@ function plugin_routerconfigs_acquire_lock($force, $now) {
 
 	$datetime = new DateTime();
 	$datetime->setTimestamp($now);
-	cacti_log(__('STATS: Backup now running since %s',$datetime->format('Y-m-d H:i:s'),'routerconfigs'), !$config['is_web'],'RCONFIG');
+	cacti_log(__('STATS: Backup now running since %s',$datetime->format('Y-m-d H:i:s'),'routerconfigs'), plugin_routerconfigs_log_output(),'RCONFIG');
 
 	return true;
 }
@@ -3009,7 +3009,24 @@ function plugin_routerconfigs_log($message, $log_level = POLLER_VERBOSITY_NONE) 
 	if ($debug) {
 		$log_level = POLLER_VERBOSITY_NONE;
 	}
-	cacti_log($message,!$config['is_web'],$environ, $log_level);
+	cacti_log($message, plugin_routerconfigs_log_output(), $environ, $log_level);
+}
+
+/**
+ * Whether log messages are also printed to standard output: true for a
+ * command-line run unless router-download.php was started with -q/--quiet,
+ * which sets $GLOBALS['routerconfigs_quiet']. Messages are written to the
+ * Cacti log either way.
+ *
+ * @return bool True to print log messages as well as logging them.
+ *
+ * @global array $config Cacti global configuration array; 'is_web' marks a
+ *                       web request.
+ */
+function plugin_routerconfigs_log_output() {
+	global $config;
+
+	return empty($config['is_web']) && empty($GLOBALS['routerconfigs_quiet']);
 }
 
 /**

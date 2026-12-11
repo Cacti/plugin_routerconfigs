@@ -129,6 +129,9 @@ foreach ($options as $arg => $value) {
 			$debugBuffer = false;
 			$quiet       = true;
 
+			// Keep logging to the Cacti log, but stop printing it as well.
+			$GLOBALS['routerconfigs_quiet'] = true;
+
 			break;
 		case 'r':
 		case 'retry':

@@ -674,3 +674,31 @@ it('publishes an archive file over a planted link while keeping its umask mode',
 	unlink($dir . '/router-2026-12-10-0100');
 	rmdir($dir);
 });
+it('keeps logging but stops printing for a quiet command-line run', function () {
+	$printed = [];
+
+	$GLOBALS['__stub_overrides']['cacti_log'] = function ($message, $also_print = false, $log_type = '', $level = 0) use (&$printed) {
+		$printed[] = $also_print;
+	};
+
+	plugin_routerconfigs_log('NOTICE: shown on the console');
+
+	$GLOBALS['routerconfigs_quiet'] = true;
+
+	try {
+		plugin_routerconfigs_log('NOTICE: logged only');
+		plugin_routerconfigs_acquire_lock(true, 100000);
+	} finally {
+		unset($GLOBALS['routerconfigs_quiet']);
+	}
+
+	$GLOBALS['config']['is_web'] = true;
+
+	try {
+		expect(plugin_routerconfigs_log_output())->toBeFalse();
+	} finally {
+		$GLOBALS['config']['is_web'] = false;
+	}
+
+	expect($printed)->toBe([true, false, false]);
+});
