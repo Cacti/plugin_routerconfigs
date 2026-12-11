@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Cacti\n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-11-13 14:35-0500\n"
+"POT-Creation-Date: 2026-12-10 18:55-0500\n"
 "PO-Revision-Date: 2026-11-24 19:00+0000\n"
 "Last-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\n"
 "Language-Team: Swahili\n"
@@ -246,8 +246,18 @@ msgid "Enable Password"
 msgstr "Nenosiri la Kuwezesha"
 
 #: includes/arrays.php
-msgid "Your Enable Password, if required."
-msgstr "Nenosiri lako la Kuwezesha, ikiwa linahitajika."
+msgid "Your Enable Password, if required. When editing an account, leave it blank to keep the saved Enable Password."
+msgstr ""
+
+#: includes/arrays.php
+#, fuzzy
+#| msgid "Enable Password"
+msgid "Clear Enable Password"
+msgstr "Nenosiri la Kuwezesha"
+
+#: includes/arrays.php
+msgid "Check this box to remove the saved Enable Password from this account."
+msgstr ""
 
 #: includes/arrays.php
 msgid "Enable Device"
@@ -646,6 +656,14 @@ msgid "Record each device's SSH host key on first connect and refuse to send cre
 msgstr "Rekodi ufunguo wa kipangishi wa SSH wa kila kifaa wakati wa kuunganisha mara ya kwanza na ukatae kutuma vitambulisho ukibadilika baadaye. Hali ya SSH/Telnet haitarudi kwenye Telnet wakati uthibitishaji umewashwa. Baada ya mabadiliko halali ya ufunguo, tumia kitendo cha kifaa kufuta ufunguo wa kipangishi uliohifadhiwa."
 
 #: includes/arrays.php
+msgid "Allow Telnet Fallback"
+msgstr ""
+
+#: includes/arrays.php
+msgid "When checked, a device using the SSH/Telnet connection type that cannot be reached over SSH is retried over Telnet, which sends the login and enable passwords unencrypted. Ignored while Verify SSH Host Keys is checked. Devices set to Telnet always use Telnet."
+msgstr ""
+
+#: includes/arrays.php
 msgid "TFTP Server IP"
 msgstr "IP ya Seva ya TFTP"
 
@@ -658,7 +676,9 @@ msgid "TFTP Backup Directory Path"
 msgstr "Njia ya Saraka ya Hifadhi Nakala ya TFTP"
 
 #: includes/arrays.php
-msgid "The path to where your Configs will be backed up, it must be the path that the local TFTP Server writes to."
+#, fuzzy
+#| msgid "The path to where your Configs will be backed up, it must be the path that the local TFTP Server writes to."
+msgid "The path to where your Configs will be backed up, it must be the path that the local TFTP Server writes to. It must be outside the Cacti directory, so the web server never serves it."
 msgstr "Njia ambapo Mipangilio yako itachelezwa, lazima iwe njia ambayo Seva ya TFTP ya ndani inaandika."
 
 #: includes/arrays.php
@@ -666,8 +686,10 @@ msgid "Archive Directory Path"
 msgstr "Njia ya Saraka ya Kumbukumbu"
 
 #: includes/arrays.php
-msgid "The path to where your Configs will be archived (moved from TFTP directory)"
-msgstr "Njia ambapo Mipangilio yako itahifadhiwa kwenye kumbukumbu (kuhamishwa kutoka saraka ya TFTP)"
+#, fuzzy
+#| msgid "The path to where your Configs will be backed up, it must be the path that the local TFTP Server writes to."
+msgid "The path to where your Configs will be archived (moved from TFTP directory). It must be an absolute path outside the Cacti directory, so the web server never serves it."
+msgstr "Njia ambapo Mipangilio yako itachelezwa, lazima iwe njia ambayo Seva ya TFTP ya ndani inaandika."
 
 #: includes/arrays.php
 msgid "Email Options"
@@ -785,7 +807,9 @@ msgid "NOTICE: Starting automatic backup"
 msgstr "ILANI: Inaanza nakala rudufu otomatiki"
 
 #: includes/functions.php
-msgid "FATAL: TFTP Backup Path is not set or is not a directory"
+#, fuzzy
+#| msgid "FATAL: TFTP Backup Path is not set or is not a directory"
+msgid "FATAL: TFTP Backup Path is not set, is not a directory, or is inside the Cacti directory"
 msgstr "HITILAFU KUBWA: Njia ya Hifadhi Nakala ya TFTP haijawekwa au si saraka"
 
 #: includes/functions.php
@@ -853,8 +877,14 @@ msgid "STATS: "
 msgstr "TAKWIMU: "
 
 #: includes/functions.php
-msgid "ERROR: Backup Path is not set or is not a directory"
+#, fuzzy
+#| msgid "ERROR: Backup Path is not set or is not a directory"
+msgid "ERROR: Backup Path is not set, is not a directory, or is inside the Cacti directory"
 msgstr "HITILAFU: Njia ya Hifadhi Nakala haijawekwa au si saraka"
+
+#: includes/functions.php
+msgid "ERROR: Archive Path is not set, not an absolute path, not a directory, or inside the Cacti directory; skipping retention"
+msgstr ""
 
 #: includes/functions.php
 #, php-format
@@ -863,13 +893,18 @@ msgstr "ONYO: Muda wa kuhifadhi '%s' si sahihi, inatumia siku 30 kama chaguo-msi
 
 #: includes/functions.php
 #, php-format
-msgid "STATS: Backup now running since %s"
-msgstr "TAKWIMU: Hifadhi rudufu inaendeshwa sasa tangu %s"
+msgid "WARNING: Backup id %s is not inside the Archive Path; its file was not removed"
+msgstr ""
 
 #: includes/functions.php
 #, php-format
 msgid "WARN: Backup already running since %s"
 msgstr "ONYO: Hifadhi rudufu tayari inaendeshwa tangu %s"
+
+#: includes/functions.php
+#, php-format
+msgid "STATS: Backup now running since %s"
+msgstr "TAKWIMU: Hifadhi rudufu inaendeshwa sasa tangu %s"
 
 #: includes/functions.php
 #, php-format
@@ -902,6 +937,10 @@ msgid "Redaction block on line %d of the new backup never closed; following line
 msgstr "Kizuizi cha ufichaji kwenye mstari wa %d wa nakala rudufu mpya hakikufungwa kamwe; mistari inayofuata imefichwa."
 
 #: includes/functions.php
+msgid "ERROR: The Archive Path is not set, not an absolute path, not a directory, or inside the Cacti directory"
+msgstr ""
+
+#: includes/functions.php
 #, php-format
 msgid "ERROR: The hostname of Device '%s' is not valid as a backup file name; edit the Device and use only hostname or IP address characters"
 msgstr "HITILAFU: Jina la kipangishi la Kifaa '%s' si sahihi kama jina la faili ya hifadhi nakala; hariri Kifaa na utumie herufi za jina la kipangishi au anwani ya IP pekee"
@@ -913,12 +952,18 @@ msgstr "HITILAFU: Hakuna seva ya TFTP iliyowekwa kwa Kifaa '%s'; weka Seva ya TF
 
 #: includes/functions.php
 #, php-format
+msgid "NOTICE: The login for Device '%s' was sent over unencrypted Telnet"
+msgstr ""
+
+#: includes/functions.php
+#, php-format
 msgid "ERROR: SSH host key verification failed for Device '%s'; refusing to send credentials or fall back to Telnet"
 msgstr "HITILAFU: Uthibitishaji wa ufunguo wa kipangishi wa SSH umeshindwa kwa Kifaa '%s'; inakataa kutuma vitambulisho au kurudi kwenye Telnet"
 
 #: includes/functions.php
-#, php-format
-msgid "ERROR: SSH connection failed for Device '%s'; Telnet fallback is disabled while SSH host key verification is enabled"
+#, fuzzy, php-format
+#| msgid "ERROR: SSH connection failed for Device '%s'; Telnet fallback is disabled while SSH host key verification is enabled"
+msgid "ERROR: SSH connection failed for Device '%s'; it is not retried over Telnet unless 'Allow Telnet Fallback' is checked and 'Verify SSH Host Keys' is unchecked"
 msgstr "HITILAFU: Muunganisho wa SSH umeshindwa kwa Kifaa '%s'; urejeshaji wa Telnet umezimwa wakati uthibitishaji wa ufunguo wa kipangishi wa SSH umewashwa"
 
 #: includes/functions.php
@@ -941,13 +986,13 @@ msgid "The selected %s is not valid; no devices were changed."
 msgstr "%s iliyochaguliwa si halali; hakuna vifaa vilivyobadilishwa."
 
 #: includes/functions.php
-msgid "File path validation failed"
-msgstr "Uthibitishaji wa njia ya faili umeshindwa"
-
-#: includes/functions.php
 #, php-format
 msgid "File '%s' failed to load"
 msgstr "Faili '%s' imeshindwa kupakia"
+
+#: includes/functions.php
+msgid "File path validation failed"
+msgstr "Uthibitishaji wa njia ya faili umeshindwa"
 
 #: includes/functions.php
 #, php-format
@@ -1131,6 +1176,10 @@ msgid "Return"
 msgstr "Rudi"
 
 #: router-accounts.php
+msgid "The credentials were not saved: $routerconfigs_secret_key is set in include/config.php, but it is shorter than 16 characters or the PHP sodium extension is not available."
+msgstr ""
+
+#: router-accounts.php
 #, php-format
 msgid "Account: [edit: %s]"
 msgstr "Akaunti: [hariri: %s]"
@@ -1288,6 +1337,28 @@ msgstr "Hakuna Mabadiliko"
 msgid "Error, you must have backups for each device."
 msgstr "Hitilafu, lazima uwe na nakala rudufu kwa kila kifaa."
 
+#: router-compare.php
+#, php-format
+msgid "Unable to find backup id %s"
+msgstr ""
+
+#: router-compare.php
+#, fuzzy, php-format
+#| msgid "File path validation failed"
+msgid "File path validation failed for backup id %s"
+msgstr "Uthibitishaji wa njia ya faili umeshindwa"
+
+#: router-compare.php
+#, php-format
+msgid "File '%s' (%s) missing"
+msgstr ""
+
+#: router-compare.php
+#, fuzzy, php-format
+#| msgid "File '%s' failed to load"
+msgid "File '%s' (%s) failed to load"
+msgstr "Faili '%s' imeshindwa kupakia"
+
 #: router-devices.php
 #, php-format
 msgid "Debug for %s (%s)<br><br>"
@@ -1367,6 +1438,10 @@ msgstr "Lazima uchague angalau Kifaa cha Ruta."
 #: router-devices.php
 msgid "The Hostname is not valid. Use only letters, digits, spaces and the characters . - _ : and do not use path separators or \"..\"."
 msgstr "Jina la Kipangishi si halali. Tumia herufi, tarakimu, nafasi na vibambo . - _ : pekee na usitumie vitenganishi vya njia au \"..\"."
+
+#: router-devices.php
+msgid "The IP Address is required, and it and the TFTP Server must be a host name or IP address without spaces."
+msgstr ""
 
 #: router-devices.php
 msgid "The selected Schedule Type or Rerun Every is not valid."
@@ -1605,3 +1680,8 @@ msgstr "RouterConfigs"
 msgid "Routers"
 msgstr "Ruta"
 
+#~ msgid "Your Enable Password, if required."
+#~ msgstr "Nenosiri lako la Kuwezesha, ikiwa linahitajika."
+
+#~ msgid "The path to where your Configs will be archived (moved from TFTP directory)"
+#~ msgstr "Njia ambapo Mipangilio yako itahifadhiwa kwenye kumbukumbu (kuhamishwa kutoka saraka ya TFTP)"
