@@ -189,13 +189,13 @@ class Horde_Text_Diff_Renderer_table extends Horde_Text_Diff_Renderer {
 			}
 
 			if ($output_source > '') {
-				$output_source = $this->_del_prefix . $output_source . $this->_del_suffix;
+				$output_source = $this->_del_prefix . htmlspecialchars($output_source) . $this->_del_suffix;
 				// } else {
 				//    $output_source = $this->_mis_prefix . $output_source . $this->_mis_suffix;
 			}
 
 			if ($output_final > '') {
-				$output_final = $this->_ins_prefix . $output_final . $this->_ins_suffix;
+				$output_final = $this->_ins_prefix . htmlspecialchars($output_final) . $this->_ins_suffix;
 				// } else {
 				//    $output_final = $this->_mis_prefix . $output_final . $this->_mis_suffix;
 			}
@@ -208,10 +208,10 @@ class Horde_Text_Diff_Renderer_table extends Horde_Text_Diff_Renderer {
 	}
 
 	function _context($lines) {
-		$linesa = $this->_lines($lines);
 		$output = '';
 
 		foreach ($lines as $key => $value) {
+			$value   = htmlspecialchars($value);
 			$output .= '<tr class=noc><td>' . $value . '</td><td class=mid></td><td>' . $value . '</td></tr>';
 		}
 
@@ -332,6 +332,7 @@ class Horde_Text_Diff_Renderer_marker extends Horde_Text_Diff_Renderer {
 			$orig[0]  = substr($orig[0], 1);
 			$final[0] = substr($final[0], 1);
 		}
+		$temp        = new stdClass();
 		$temp->final = $this->_added($final);
 		$temp->orig  = $this->_deleted($orig);
 
@@ -359,34 +360,38 @@ class Horde_Text_Diff_Renderer_marker extends Horde_Text_Diff_Renderer {
 		$string = htmlspecialchars($string);
 	}
 
+	/**
+	 * Renders one block as the original and final text kept apart, with
+	 * deletions marked in the original and additions in the final text.
+	 *
+	 * @return stdClass An object with string 'orig' and 'final' properties.
+	 */
 	function _block1($xbeg, $xlen, $ybeg, $ylen, &$edits) {
 		// Modified to keep orig and final seperate, but highlight changes
 		$marked['origin'] = [];
 		$marked['final']  = [];
 
 		foreach ($edits as $edit) {
-			switch (strtolower(get_class($edit))) {
-				case 'text_diff_op_copy':
-					$marked['origin'][] = implode(' ',$edit->orig);
-					$marked['final'][]  = implode(' ',$edit->final);
+			if ($edit instanceof Horde_Text_Diff_Op_Copy) {
+				$orig  = $edit->orig;
+				$final = $edit->final;
 
-					break;
-				case 'text_diff_op_add':
-					$marked['final'][] = $this->_added($edit->final);
+				array_walk($orig, [&$this, '_encode']);
+				array_walk($final, [&$this, '_encode']);
 
-					break;
-				case 'text_diff_op_delete':
-					$marked['origin'][] = $this->_deleted($edit->orig);
-
-					break;
-				case 'text_diff_op_change':
-					$temp3              = $this->_changed($edit->orig, $edit->final);
-					$marked['final'][]  = $temp3->final;
-					$marked['origin'][] = $temp3->orig;
-
-					break;
+				$marked['origin'][] = implode(' ', $orig);
+				$marked['final'][]  = implode(' ', $final);
+			} elseif ($edit instanceof Horde_Text_Diff_Op_Add) {
+				$marked['final'][] = $this->_added($edit->final);
+			} elseif ($edit instanceof Horde_Text_Diff_Op_Delete) {
+				$marked['origin'][] = $this->_deleted($edit->orig);
+			} elseif ($edit instanceof Horde_Text_Diff_Op_Change) {
+				$temp3              = $this->_changed($edit->orig, $edit->final);
+				$marked['final'][]  = $temp3->final;
+				$marked['origin'][] = $temp3->orig;
 			}
 		}
+
 		$output        = new stdClass();
 		$output->final = implode(' ', $marked['final']);
 		$output->orig  = implode(' ', $marked['origin']);
@@ -394,6 +399,23 @@ class Horde_Text_Diff_Renderer_marker extends Horde_Text_Diff_Renderer {
 		return $output;
 	}
 
+	/**
+	 * Renders one block for the inherited render(), which accumulates
+	 * strings: the marked original text followed by the marked final text.
+	 *
+	 * @return string The block's text.
+	 */
+	function _block($xbeg, $xlen, $ybeg, $ylen, &$edits) {
+		$block = $this->_block1($xbeg, $xlen, $ybeg, $ylen, $edits);
+
+		return $block->orig . $block->final;
+	}
+
+	/**
+	 * Renders the whole diff with the original and final text kept apart.
+	 *
+	 * @return stdClass An object with string 'orig' and 'final' properties.
+	 */
 	function render1($diff) {
 		$xi      = $yi = 1;
 		$block   = false;
@@ -402,12 +424,14 @@ class Horde_Text_Diff_Renderer_marker extends Horde_Text_Diff_Renderer {
 		$nlead  = $this->_leading_context_lines;
 		$ntrail = $this->_trailing_context_lines;
 
-		$output = [];
+		$output        = new stdClass();
+		$output->orig  = '';
+		$output->final = '';
 
 		$diffs = $diff->getDiff();
 
 		foreach ($diffs as $i => $edit) {
-			if (is_a($edit, 'Text_Diff_Op_copy')) {
+			if ($edit instanceof Horde_Text_Diff_Op_Copy) {
 				if (is_array($block)) {
 					$keep = $i == count($diffs) - 1 ? $ntrail : $nlead + $ntrail;
 
@@ -416,23 +440,26 @@ class Horde_Text_Diff_Renderer_marker extends Horde_Text_Diff_Renderer {
 					} else {
 						if ($ntrail) {
 							$context = array_slice($edit->orig, 0, $ntrail);
-							$block[] = new Text_Diff_Op_copy($context);
+							$block[] = new Horde_Text_Diff_Op_Copy($context);
 						}
-						$output[] = $this->_block($x0, $ntrail + $xi - $x0,
+
+						$this->_appendBlock($output, $this->_block1($x0, $ntrail + $xi - $x0,
 							$y0, $ntrail + $yi - $y0,
-							$block);
+							$block));
+						$block = false;
 					}
 				}
 				$context = $edit->orig;
 			} else {
 				if (!is_array($block)) {
-					$context = array_slice($context, count($context) - $nlead);
+					// Clamp so a short run of preceding lines is kept whole.
+					$context = array_slice($context, max(0, count($context) - $nlead));
 					$x0      = $xi - count($context);
 					$y0      = $yi - count($context);
 					$block   = [];
 
 					if ($context) {
-						$block[] = new Text_Diff_Op_copy($context);
+						$block[] = new Horde_Text_Diff_Op_Copy($context);
 					}
 				}
 				$block[] = $edit;
@@ -448,11 +475,18 @@ class Horde_Text_Diff_Renderer_marker extends Horde_Text_Diff_Renderer {
 		}
 
 		if (is_array($block)) {
-			$output .= $this->_block($x0, $ntrail + $xi - $x0,
-				$y0, $ntrail + $yi - $y0, $block);
+			$this->_appendBlock($output, $this->_block1($x0, $ntrail + $xi - $x0,
+				$y0, $ntrail + $yi - $y0, $block));
 		}
 
-		// returns object
 		return $output;
+	}
+
+	/**
+	 * Appends one rendered block to the accumulated original and final text.
+	 */
+	function _appendBlock(stdClass $output, stdClass $block) {
+		$output->orig  .= $block->orig;
+		$output->final .= $block->final;
 	}
 }

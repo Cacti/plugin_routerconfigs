@@ -73,3 +73,18 @@ it('dispatches the background download when within the polling window', function
 	expect($calls[0]['command'])->toBe('/usr/bin/php');
 	expect($calls[0]['args'])->toContain('router-download.php');
 });
+
+it('falls back to a 300 second poller interval when the setting is unset or invalid', function ($value, int $expected) {
+	// read_config_option() returns false or '' for an unset poller_interval,
+	// which must not disable the schedule.
+	$GLOBALS['__stub_overrides']['read_config_option'] = fn ($name, $force = false) => $name === 'poller_interval' ? $value : '';
+
+	expect(routerconfigs_poller_interval())->toBe($expected);
+})->with([
+	'unset (false)' => [false, 300],
+	'empty'         => ['', 300],
+	'zero'          => ['0', 300],
+	'negative'      => ['-60', 300],
+	'one minute'    => ['60', 60],
+	'five minutes'  => ['300', 300],
+]);

@@ -97,7 +97,7 @@ html_start_box(__('Router Backup Comparison', 'routerconfigs'), '100%', false, 4
 ?>
 <tr class='even noprint'>
 	<td>
-	<form id='form_devices' action='router-devices.php'>
+	<form id='form_devices' action='router-compare.php'>
 		<table class='filterTable'>
 			<tr>
 				<td>
@@ -126,26 +126,8 @@ html_start_box(__('Router Backup Comparison', 'routerconfigs'), '100%', false, 4
 	</form>
 	<script type='text/javascript' <?php print plugin_routerconfigs_csp_nonce(); ?>>
 	$(function() {
-		$('#diffmode').change(function() {
-			var strURL = urlPath + 'plugins/routerconfigs/router-compare.php';
-			strURL += '?header=false';
-			strURL += '&diffmode=' + $('#diffmode').val();
-			strURL += '&difflines=' + $('#difflines').val();
-			strURL += '&file1=' + $('#file1').val();
-			strURL += '&file2=' + $('#file2').val();
-
-			loadPageNoHeader(strURL);
-		});
-
-		$('#difflines').change(function() {
-			var strURL = urlPath + 'plugins/routerconfigs/router-compare.php';
-			strURL += '?header=false';
-			strURL += '&diffmode=' + $('#diffmode').val();
-			strURL += '&difflines=' + $('#difflines').val();
-			strURL += '&file1=' + $('#file1').val();
-			strURL += '&file2=' + $('#file2').val();
-
-			loadPageNoHeader(strURL);
+		$('#diffmode, #difflines').change(function() {
+			changeFileForm();
 		});
 
 		$('#device1').change(function() {
@@ -214,51 +196,8 @@ if (!empty($file1) && !empty($file2)) {
 	$device1 = is_array($device1) ? $device1 : [];
 	$device2 = is_array($device2) ? $device2 : [];
 
-	if (isset($device1['id'])) {
-		$filepath1 = plugin_routerconfigs_dir($device1['directory']) . basename($device1['filename']);
-		$resolved1 = realpath($filepath1);
-		$basedir1  = realpath(plugin_routerconfigs_dir($device1['directory']));
-
-		if ($basedir1 === false
-			|| ($resolved1 !== false
-				&& !str_starts_with($resolved1, rtrim($basedir1, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR))
-		) {
-			$lines1 = ['File path validation failed for backup id ' . $file1];
-		} elseif ($resolved1 !== false && file_exists($resolved1)) {
-			$lines1 = @file($resolved1, FILE_IGNORE_NEW_LINES);
-
-			if ($lines1 === false) {
-				$lines1 = ['File \'' . $filepath1 . '\' (' . $file1 . ' ) failed to load'];
-			}
-		} else {
-			$lines1 = ['File \'' . $filepath1 . '\' (' . $file1 . ' ) missing'];
-		}
-	} else {
-		$lines1 = ['Unable to find backup id ' . $file1];
-	}
-
-	if (isset($device2['id'])) {
-		$filepath2 = plugin_routerconfigs_dir($device2['directory']) . basename($device2['filename']);
-		$resolved2 = realpath($filepath2);
-		$basedir2  = realpath(plugin_routerconfigs_dir($device2['directory']));
-
-		if ($basedir2 === false
-			|| ($resolved2 !== false
-				&& !str_starts_with($resolved2, rtrim($basedir2, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR))
-		) {
-			$lines2 = ['File path validation failed for backup id ' . $file2];
-		} elseif ($resolved2 !== false && file_exists($resolved2)) {
-			$lines2 = @file($resolved2, FILE_IGNORE_NEW_LINES);
-
-			if ($lines2 === false) {
-				$lines2 = ['File \'' . $filepath2 . '\' (' . $file2 . ' ) failed to load'];
-			}
-		} else {
-			$lines2 = ['File \'' . $filepath2 . '\' (' . $file2 . ' ) missing'];
-		}
-	} else {
-		$lines2 = ['Unable to find backup id ' . $file2];
-	}
+	$lines1 = compare_backup_lines($device1, $file1);
+	$lines2 = compare_backup_lines($device2, $file2);
 
 	// Prefer the diff library bundled with Cacti core. As of Cacti 1.2.32 that
 	// is jfcherng/php-diff, loaded through core's Composer autoloader. Older
@@ -294,7 +233,10 @@ if (!empty($file1) && !empty($file2)) {
 		$diff = new Horde_Text_Diff('Native', [$lines1, $lines2]);
 
 		if (get_request_var('diffmode') == 'sdiff') {
-			$renderer = new Horde_Text_Diff_Renderer_table(['auto']);
+			$renderer = new Horde_Text_Diff_Renderer_table([
+				'leading_context_lines'  => $diffcontext,
+				'trailing_context_lines' => $diffcontext
+			]);
 		} else {
 			$renderer = new Horde_Text_Diff_Renderer_Unified([
 				'leading_context_lines'  => $diffcontext,
@@ -305,8 +247,6 @@ if (!empty($file1) && !empty($file2)) {
 		$text = $renderer->render($diff);
 	}
 
-	html_start_box('', '100%', false, 1, 'center', '');
-
 	if (get_request_var('diffmode') == 'sdiff') {
 		$label1 = isset($device1['directory']) && isset($device1['filename']) ?
 			$device1['directory'] . '/' . $device1['filename'] :
@@ -316,7 +256,7 @@ if (!empty($file1) && !empty($file2)) {
 			$device2['directory'] . '/' . $device2['filename'] :
 			__('Backup %s not found', $file2, 'routerconfigs');
 
-		html_header([$label1, $label2]);
+		html_header([html_escape($label1), html_escape($label2)]);
 
 		if (!$use_cacti_diff) {
 			print "<tr height='1'><td width='50%'></td><td width='50%'></td></tr>";
@@ -331,14 +271,16 @@ if (!empty($file1) && !empty($file2)) {
 		// substitutions below are for the Horde renderers and would corrupt this
 		// markup, exploding large diffs into thousands of <br> tags.
 		print '<tr><td colspan="2">' . $text . '</td></tr>';
-	} else {
+	} elseif (get_request_var('diffmode') == 'sdiff') {
+		// The table renderer returns escaped table rows.
 		$text = str_replace("\n", '<br>', $text);
 		$text = str_replace('</td></tr>', '</td></tr>' . "\n", $text);
 
 		print $text;
+	} else {
+		// The unified renderer returns plain text.
+		print '<tr><td colspan="2"><pre>' . html_escape($text) . '</pre></td></tr>';
 	}
-
-	html_end_box(false);
 } else {
 	print '<tr><td><h3>' . __('Error, you must have backups for each device.', 'routerconfigs') . '</h3></td></tr>';
 }
@@ -364,7 +306,10 @@ html_end_box();
 	}
 
 	function changeFileForm () {
-		strURL  = 'router-compare.php?header=false&device1=' + $('#device1').val();
+		strURL  = urlPath + 'plugins/routerconfigs/router-compare.php?header=false';
+		strURL += '&diffmode=' + $('#diffmode').val();
+		strURL += '&difflines=' + $('#difflines').val();
+		strURL += '&device1=' + $('#device1').val();
 		strURL += '&device2='+$('#device2').val();
 		strURL += '&file1='+$('#file1').val();
 		strURL += '&file2='+$('#file2').val();
@@ -409,14 +354,12 @@ function compare_validate_vars() {
 			'default' => '',
 		],
 		'file1' => [
-			'filter'  => FILTER_CALLBACK,
+			'filter'  => FILTER_VALIDATE_INT,
 			'default' => '',
-			'options' => ['options' => 'sanitize_search_string']
 		],
 		'file2' => [
-			'filter'  => FILTER_CALLBACK,
+			'filter'  => FILTER_VALIDATE_INT,
 			'default' => '',
-			'options' => ['options' => 'sanitize_search_string']
 		],
 	];
 
@@ -430,4 +373,32 @@ function compare_validate_vars() {
 		set_request_var('difflines', read_config_option('routerconfigs_diff_context') ?: '3');
 	}
 	// ================= input validation =================
+}
+
+/**
+ * Reads the lines of a stored backup for the comparison, or a one-line
+ * explanation when the backup is missing, outside the archive directory,
+ * or unreadable. The lines are rendered by an escaping diff renderer.
+ *
+ * @param array      $backup The backup row, or an empty array.
+ * @param int|string $id     The requested backup id, for the messages.
+ *
+ * @return array<int, string> The file's lines without newlines.
+ */
+function compare_backup_lines(array $backup, $id) {
+	if (!isset($backup['id'])) {
+		return [__('Unable to find backup id %s', $id, 'routerconfigs')];
+	}
+
+	$path = plugin_routerconfigs_backup_path($backup);
+
+	if ($path === false) {
+		return [plugin_routerconfigs_backup_path($backup, false) === false ?
+			__('File path validation failed for backup id %s', $id, 'routerconfigs') :
+			__('File \'%s\' (%s) missing', $backup['directory'] . '/' . $backup['filename'], $id, 'routerconfigs')];
+	}
+
+	$lines = @file($path, FILE_IGNORE_NEW_LINES);
+
+	return $lines === false ? [__('File \'%s\' (%s) failed to load', $path, $id, 'routerconfigs')] : $lines;
 }

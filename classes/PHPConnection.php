@@ -88,6 +88,9 @@ abstract class PHPConnection {
 	/** @var array<string,array<int,string>> */
 	private static $knownTypes = [];
 
+	/** @var callable The ssh2_fetch_stream() implementation; a seam so tests run with or without the ssh2 extension. */
+	protected $sshFetchStream = 'ssh2_fetch_stream';
+
 	/**
 	 * Opens the connection to this instance's resolved server, using
 	 * whatever transport the concrete subclass implements (SSH/SCP/SFTP/
@@ -226,23 +229,34 @@ abstract class PHPConnection {
 	 * @return void
 	 */
 	protected function setServerDetails() {
-		$this->server = $this->device['ipaddress'] ?? '';
+		$this->server = trim((string) ($this->device['ipaddress'] ?? ''));
 
-		if (strlen($this->server)) {
-			if (preg_match('/[^0-9.]/', $this->server)) {
-				$ip = gethostbyname($this->server);
+		// A blank address fails to connect rather than falling back to this
+		// host, so credentials are never sent to an unintended target. An IP
+		// literal, including IPv6, is used as is; only names are resolved.
+		if ($this->server !== '' && filter_var($this->server, FILTER_VALIDATE_IP) === false) {
+			$ip = gethostbyname($this->server);
 
-				if ($ip == $this->server) {
-					$ip = '';
-				}
-			} else {
-				$ip = $this->server;
+			if ($ip == $this->server) {
+				$ip = '';
 			}
 		} else {
-			$ip = '127.0.0.1';
+			$ip = $this->server;
 		}
 
 		$this->ip = $ip;
+	}
+
+	/**
+	 * Returns a host in the form fsockopen() expects, wrapping an IPv6
+	 * literal in brackets so its colons are not read as a port separator.
+	 *
+	 * @param string $host The host name or IP address.
+	 *
+	 * @return string The host for fsockopen().
+	 */
+	protected function socketHost($host) {
+		return filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) !== false ? "[$host]" : (string) $host;
 	}
 
 	/**
@@ -392,7 +406,7 @@ abstract class PHPConnection {
 
 		$errno  = 0;
 		$errstr = '';
-		$probe  = @fsockopen($this->server, 22, $errno, $errstr, $timeout);
+		$probe  = @fsockopen($this->socketHost($this->server), 22, $errno, $errstr, $timeout);
 
 		if ($probe === false) {
 			$this->Log("WARNING: Unable to reach $this->server:22 within {$timeout} second(s) ($errno: $errstr); skipping device so the backup run can continue");
@@ -478,7 +492,7 @@ abstract class PHPConnection {
 	 * @return resource|false The channel's standard-error stream.
 	 */
 	protected function sshStderr($channel) {
-		return @ssh2_fetch_stream($channel, SSH2_STREAM_STDERR);
+		return @($this->sshFetchStream)($channel, SSH2_STREAM_STDERR);
 	}
 
 	/**
@@ -770,6 +784,30 @@ abstract class PHPConnection {
 	}
 
 	/**
+	 * Whether one of the device type's prompt patterns (promptpass,
+	 * promptuser, promptconfirm or anykey) matches $text. The pattern is an
+	 * operator-supplied regular expression without delimiters, so it goes
+	 * through plugin_routerconfigs_regex(), which escapes a bare '/' and
+	 * rejects a pattern that does not compile instead of emitting a warning.
+	 *
+	 * @param string $field The device type column holding the pattern.
+	 * @param string $text  The device output to test.
+	 *
+	 * @return bool True if the pattern is set, valid and matches.
+	 */
+	protected function promptMatches($field, $text) {
+		$pattern = (string) ($this->deviceType[$field] ?? '');
+
+		if ($pattern === '') {
+			return false;
+		}
+
+		$regex = plugin_routerconfigs_regex($pattern);
+
+		return $regex !== null && preg_match($regex, (string) $text) === 1;
+	}
+
+	/**
 	 * Reads from the connection's stream until a recognized prompt
 	 * (normal, enabled, password, username, or confirm, based on the
 	 * device type's configured patterns) is found, updating
@@ -779,7 +817,9 @@ abstract class PHPConnection {
 	 *
 	 * @param string $response Reference, appended with the raw data read
 	 *                         from the stream.
-	 * @param string $pass     A password value to mask in the read data;
+	 * @param string $pass     A password value to mask in the debug
+	 *                         transcript and log; the response itself is
+	 *                         returned unmasked for prompt matching;
 	 *                         defaults to null.
 	 *
 	 * @return int 0 once a recognized prompt is found or the stream
@@ -809,12 +849,17 @@ abstract class PHPConnection {
 			}
 
 			if ($buf !== false) {
+				// Detect prompts on the raw line and return it unmasked, so a
+				// password that also appears in a prompt cannot hide the prompt;
+				// only the transcript and log copies are masked.
+				$raw = $buf;
+
 				if ($pass != null) {
 					$buf = str_replace($pass,'__password__',$buf);
 				}
 
-				$data .= $buf;
-				$response .= $buf;
+				$data .= $raw;
+				$response .= $raw;
 
 				$this->debug .= $buf;
 
@@ -834,9 +879,7 @@ abstract class PHPConnection {
 					}
 				}
 
-				$trim_buf = trim($buf);
-
-				if (preg_match("|[a-z0-9\-_ ]+>[ ]*$|i", $buf) === 1) {
+				if (preg_match("|[a-z0-9\-_ ]+>[ ]*$|i", $raw) === 1) {
 					$this->Log('DEBUG: Found Prompt (Normal)');
 					$this->isEnabled  = false;
 					$this->lastPrompt = LinePrompt::Normal;
@@ -844,7 +887,7 @@ abstract class PHPConnection {
 					return 0;
 				}
 
-				if (preg_match("|[a-z0-9\-_ ]+#[ ]*$|i", $buf) === 1) {
+				if (preg_match("|[a-z0-9\-_ ]+#[ ]*$|i", $raw) === 1) {
 					$this->Log('DEBUG: Found Prompt (Enabled)');
 					$this->isEnabled  = true;
 					$this->lastPrompt = LinePrompt::Enabled;
@@ -852,53 +895,49 @@ abstract class PHPConnection {
 					return 0;
 				}
 
-				if (!empty($this->deviceType['promptpass']) &&
-					preg_match('/' . $this->deviceType['promptpass'] . '/i', $buf) === 1) {
+				if ($this->promptMatches('promptpass', $raw)) {
 					$this->Log('DEBUG: Found Prompt (Password)');
 					$this->lastPrompt = LinePrompt::Password;
 
 					return 0;
 				}
 
-				if (!empty($this->deviceType['promptuser']) &&
-					preg_match('/' . $this->deviceType['promptuser'] . '/i', $buf) === 1) {
+				if ($this->promptMatches('promptuser', $raw)) {
 					$this->Log('DEBUG: Found Prompt (Username)');
 					$this->lastPrompt = LinePrompt::Username;
 
 					return 0;
 				}
 
-				if (!empty($this->deviceType['promptconfirm']) &&
-					preg_match('/' . $this->deviceType['promptconfirm'] . '/i', $buf) === 1) {
+				if ($this->promptMatches('promptconfirm', $raw)) {
 					$this->Log('DEBUG: Found Prompt (Confirm)');
 					$this->lastPrompt = LinePrompt::Confirm;
 
 					return 0;
 				}
 
-				if (!empty($this->deviceType['anykey']) &&
-					preg_match('/' . $this->deviceType['anykey'] . '/i', $buf) === 1) {
+				if ($this->promptMatches('anykey', $raw)) {
 					$this->Log('DEBUG: Found Prompt (AnyKey)');
 					$this->lastPrompt = LinePrompt::AnyKey;
 
 					return 0;
 				}
 
-				if (stripos($buf, 'Access not permitted.') !== false) {
+				if (stripos($raw, 'Access not permitted.') !== false) {
 					$this->Log('DEBUG: Found Prompt (Access Denied)');
 					$this->lastPrompt = LinePrompt::AccessDenied;
 
 					return 0;
 				}
 
-				if (preg_match('/[\d\w\[]\]\?[^\w]*$/i',$buf) === 1) {
+				if (preg_match('/[\d\w\[]\]\?[^\w]*$/i',$raw) === 1) {
 					$this->Log('DEBUG: Found Prompt (Question)');
 					$this->lastPrompt = LinePrompt::Question;
 
 					return 0;
 				}
 
-				if (preg_match("|[a-z0-9\-_]:[ ]*$|i", $buf) === 1) {
+				if (preg_match("|[a-z0-9\-_]:[ ]*$|i", $raw) === 1) {
 					$this->Log('DEBUG: Found Prompt (Colon)');
 					$this->lastPrompt = LinePrompt::Colon;
 

@@ -93,25 +93,24 @@ class PHPSsh extends PHPShellConnection implements ShellSsh {
 			return $rv;
 		}
 
-		if (strlen($this->ip)) {
-			if (!($this->connection = $this->sshConnect())) {
-				$rv = 1;
-			} elseif (!plugin_routerconfigs_verify_ssh_hostkey($this->device['id'], $this->sshHostKey())) {
-				$this->Log('ERROR: SSH host key verification failed for ' . $this->server);
+		if (!strlen($this->ip)) {
+			$rv = 2;
+		} elseif (!($this->connection = $this->sshConnect())) {
+			$rv = 1;
+		} elseif (!plugin_routerconfigs_verify_ssh_hostkey($this->device['id'], $this->sshHostKey())) {
+			$this->Log('ERROR: SSH host key verification failed for ' . $this->server);
 
-				return RCONFIG_CONNECT_HOSTKEY_FAILED;
-			} else {
-				// try to authenticate
-				if (!$this->sshAuthPassword()) {
-					$rv = 3;
-				} else {
-					// A capture command runs on its own exec channel, so no
-					// interactive shell is needed.
-					if (plugin_routerconfigs_capture_command($this->deviceType) !== '' || ($this->stream = $this->sshShell())) {
-						$this->Log('DEBUG: okay: logged in...');
-					}
-				}
-			}
+			return RCONFIG_CONNECT_HOSTKEY_FAILED;
+		} elseif (!$this->sshAuthPassword()) {
+			$rv = 3;
+		} elseif (plugin_routerconfigs_capture_command($this->deviceType) === '' && !($this->stream = $this->sshShell())) {
+			// A capture command runs on its own exec channel, so only a
+			// copy-to-TFTP device type needs the interactive shell.
+			$this->Log('ERROR: Unable to open an interactive SSH shell');
+
+			$rv = 1;
+		} else {
+			$this->Log('DEBUG: okay: logged in...');
 		}
 
 		if ($rv) {
@@ -253,9 +252,10 @@ class PHPSsh extends PHPShellConnection implements ShellSsh {
 	}
 
 	/**
-	 * Writes $data to $destination through a temporary file in the same
-	 * directory, so the destination only ever holds the whole of $data. The
-	 * temporary file is removed if anything fails.
+	 * Writes $data to $destination through a file in a private staging
+	 * directory (see plugin_routerconfigs_staging_dir()) beside it, renamed
+	 * into place, so the destination only ever holds the whole of $data. The
+	 * staging directory is removed afterwards.
 	 *
 	 * @param string $data        The captured configuration.
 	 * @param string $destination The incoming file to create.
@@ -263,25 +263,20 @@ class PHPSsh extends PHPShellConnection implements ShellSsh {
 	 * @return bool True if $destination now holds all of $data.
 	 */
 	protected function writeCapture($data, $destination) {
-		$dir = dirname($destination);
+		// Write in a private staging directory and rename the file into place,
+		// so no other user can swap the file or a link at the destination.
+		$staging = plugin_routerconfigs_staging_dir(dirname($destination));
 
-		if (!is_dir($dir) || !is_writable($dir)) {
+		if ($staging === false) {
 			return false;
 		}
 
-		$temp = @tempnam($dir, '.capture-');
+		$temp = $staging . DIRECTORY_SEPARATOR . 'incoming';
+		$ok   = @file_put_contents($temp, $data) === strlen($data) && plugin_routerconfigs_staging_publish($temp, $destination);
 
-		if ($temp === false) {
-			return false;
-		}
+		plugin_routerconfigs_staging_remove($staging);
 
-		if (@file_put_contents($temp, $data) !== strlen($data) || !@rename($temp, $destination)) {
-			@unlink($temp);
-
-			return false;
-		}
-
-		return true;
+		return $ok;
 	}
 
 	/**

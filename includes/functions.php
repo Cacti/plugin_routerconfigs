@@ -77,6 +77,11 @@ function display_tabs() {
 		load_current_session_value('tab', 'sess_rc_tabs', 'devices');
 		$current_tab = get_nfilter_request_var('tab');
 	}
+
+	if (!array_key_exists((string) $current_tab, $tabs)) {
+		$current_tab = 'devices';
+	}
+
 	$header_label = __('Technical Support [ %s ]', $tabs[$current_tab], 'routerconfigs');
 
 	if (cacti_sizeof($tabs)) {
@@ -196,8 +201,8 @@ function plugin_routerconfigs_download($retry = false, $force = false, $devices 
 
 	$backuppath = read_config_option('routerconfigs_backup_path');
 
-	if (!is_dir($backuppath) || strlen($backuppath) < 2) {
-		plugin_routerconfigs_log(__('FATAL: TFTP Backup Path is not set or is not a directory', 'routerconfigs'));
+	if (!is_dir($backuppath) || strlen($backuppath) < 2 || plugin_routerconfigs_in_webroot($backuppath)) {
+		plugin_routerconfigs_log(__('FATAL: TFTP Backup Path is not set, is not a directory, or is inside the Cacti directory', 'routerconfigs'));
 	} else {
 		$sqlwhere  = '';
 		$sqlparams = [];
@@ -482,9 +487,16 @@ function plugin_routerconfigs_retention() {
 
 	$backuppath = read_config_option('routerconfigs_backup_path');
 
-	if (!is_dir($backuppath) || strlen($backuppath) < 2) {
-		plugin_routerconfigs_log(__('ERROR: Backup Path is not set or is not a directory', 'routerconfigs'));
-		exit;
+	if (!is_dir($backuppath) || strlen($backuppath) < 2 || plugin_routerconfigs_in_webroot($backuppath)) {
+		plugin_routerconfigs_log(__('ERROR: Backup Path is not set, is not a directory, or is inside the Cacti directory', 'routerconfigs'));
+
+		return;
+	}
+
+	if (plugin_routerconfigs_archive_root() === false) {
+		plugin_routerconfigs_log(__('ERROR: Archive Path is not set, not an absolute path, not a directory, or inside the Cacti directory; skipping retention', 'routerconfigs'));
+
+		return;
 	}
 
 	$retention_days = array_keys($rc_schedules_retention);
@@ -520,9 +532,13 @@ function plugin_routerconfigs_retention() {
 		$ids = [];
 
 		foreach ($backups as $backup) {
-			$dir      = $backup['directory'];
-			$filename = $backup['filename'];
-			@unlink("$dir/$filename");
+			$path = plugin_routerconfigs_backup_path($backup, false);
+
+			if ($path === false) {
+				plugin_routerconfigs_log(__('WARNING: Backup id %s is not inside the Archive Path; its file was not removed', $backup['id'], 'routerconfigs'));
+			} elseif (is_file($path) || is_link($path)) {
+				@unlink($path);
+			}
 
 			$ids[] = $backup['id'];
 		}
@@ -577,27 +593,68 @@ function plugin_routerconfigs_check_config($data) {
 function plugin_routerconfigs_start($force = false, $simulate = false) {
 	global $config;
 
-	$running = db_fetch_cell_prepared('SELECT value FROM settings WHERE name = ?', ['plugin_routerconfigs_running']);
-
-	if ($running == 1) {
-		$running = time();
-		db_execute_prepared('REPLACE INTO settings (name, value) VALUES (?, ?)', ['plugin_routerconfigs_running', $running]);
+	if (plugin_routerconfigs_acquire_lock($force || $simulate, time())) {
+		return;
 	}
 
-	if ($running < time() - 7200 || $force || $simulate) {
-		$running = time();
+	// Another run holds the lock; exit() cannot be exercised in-process.
+	// @codeCoverageIgnoreStart
+	$running  = (int) db_fetch_cell_prepared('SELECT value FROM settings WHERE name = ?', ['plugin_routerconfigs_running']);
+	$datetime = new DateTime();
+	$datetime->setTimestamp($running);
+	cacti_log(__('WARN: Backup already running since %s',$datetime->format('Y-m-d H:i:s'),'routerconfigs'), plugin_routerconfigs_log_output(),'RCONFIG');
+	exit();
+	// @codeCoverageIgnoreEnd
+}
 
-		db_execute_prepared('REPLACE INTO settings (name, value) VALUES (?, ?)', ['plugin_routerconfigs_running', $running]);
+/**
+ * Claims the backup run lock held in the 'settings' table. The lock is
+ * free when its timestamp is older than 2 hours; a legacy value of 1 is
+ * first converted to the current time, so it still counts as running.
+ * Claiming is a single conditional UPDATE, so two runs starting at the
+ * same moment cannot both take the lock. Called from
+ * plugin_routerconfigs_start().
+ *
+ * @param bool $force Whether to take the lock even if another run holds
+ *                    it (a forced or simulated run).
+ * @param int  $now   The current Unix time.
+ *
+ * @return bool True if this run now holds the lock.
+ *
+ * @global array $config Cacti global configuration array; used to
+ *                       determine whether to also print (vs. only log)
+ *                       status messages.
+ */
+function plugin_routerconfigs_acquire_lock($force, $now) {
+	global $config;
 
-		$datetime = new DateTime();
-		$datetime->setTimestamp($running);
-		cacti_log(__('STATS: Backup now running since %s',$datetime->format('Y-m-d H:i:s'),'routerconfigs'), !$config['is_web'],'RCONFIG');
+	db_execute_prepared('INSERT IGNORE INTO settings (name, value) VALUES (?, ?)', ['plugin_routerconfigs_running', 0]);
+
+	if ($force) {
+		db_execute_prepared('UPDATE settings SET value = ? WHERE name = ?', [$now, 'plugin_routerconfigs_running']);
 	} else {
-		$datetime = new DateTime();
-		$datetime->setTimestamp($running);
-		cacti_log(__('WARN: Backup already running since %s',$datetime->format('Y-m-d H:i:s'),'routerconfigs'), !$config['is_web'],'RCONFIG');
-		exit();
+		db_execute_prepared('UPDATE settings
+			SET value = ?
+			WHERE name = ?
+			AND value = ?',
+			[$now, 'plugin_routerconfigs_running', '1']);
+
+		db_execute_prepared('UPDATE settings
+			SET value = ?
+			WHERE name = ?
+			AND CAST(value AS UNSIGNED) < ?',
+			[$now, 'plugin_routerconfigs_running', $now - 7200]);
+
+		if (db_affected_rows() < 1) {
+			return false;
+		}
 	}
+
+	$datetime = new DateTime();
+	$datetime->setTimestamp($now);
+	cacti_log(__('STATS: Backup now running since %s',$datetime->format('Y-m-d H:i:s'),'routerconfigs'), plugin_routerconfigs_log_output(),'RCONFIG');
+
+	return true;
 }
 
 /**
@@ -654,7 +711,7 @@ function plugin_routerconfigs_dir($dir) {
 function plugin_routerconfigs_safe_name($name) {
 	$name = (string) $name;
 
-	if ($name === '' || $name === '.' || $name === '..') {
+	if ($name === '' || $name[0] === '.' || str_contains($name, '..')) {
 		return false;
 	}
 
@@ -734,6 +791,265 @@ function plugin_routerconfigs_backup_filename($hostname) {
 	}
 
 	return plugin_routerconfigs_safe_name($hostname);
+}
+
+/**
+ * Returns the configured archive directory, the root every stored backup
+ * lives under, or false when it is unset, relative, not an existing
+ * directory, or inside the Cacti directory the web server serves. A relative or empty value would otherwise be resolved against
+ * the current working directory, such as Cacti's web root.
+ *
+ * @return string|false The resolved archive directory with a trailing
+ *                      separator, or false when it is not usable.
+ */
+function plugin_routerconfigs_archive_root() {
+	$path = trim((string) read_config_option('routerconfigs_archive_path'));
+
+	$resolved = strlen($path) >= 2 && preg_match('~^(/|[A-Za-z]:[\\\\/])~', $path) && is_dir($path) ? realpath($path) : false;
+
+	// Archived configurations must never be served by the web server.
+	if ($resolved === false || plugin_routerconfigs_in_webroot($resolved)) {
+		return false;
+	}
+
+	return rtrim($resolved, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
+}
+
+/**
+ * Whether a backup destination directory lies inside the archive root and
+ * outside the Cacti directory, following symbolic links. The destination
+ * may not exist yet, so its deepest existing ancestor is checked, and the
+ * caller checks again once the directory has been created. This covers the
+ * dated and per-device folders added below the archive root, which could
+ * otherwise reach the web server's directory or follow a link out.
+ *
+ * @param string $path The destination directory.
+ * @param string $root The archive root from plugin_routerconfigs_archive_root().
+ *
+ * @return bool True when the destination is contained.
+ */
+function plugin_routerconfigs_archive_dir_contained($path, $root) {
+	$check = rtrim((string) $path, '/' . DIRECTORY_SEPARATOR);
+
+	while (!file_exists($check) && dirname($check) !== $check) {
+		$check = dirname($check);
+	}
+
+	$real = realpath($check);
+
+	return $real !== false
+		&& str_starts_with(rtrim($real, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR, $root)
+		&& !plugin_routerconfigs_in_webroot($real);
+}
+
+/**
+ * Whether a directory is the Cacti installation directory or lies beneath
+ * it, where the web server could serve its files without a login. The TFTP
+ * backup and archive directories hold device configurations, and a TFTP
+ * server that can create files there would let anyone upload a script.
+ *
+ * @param string $path The directory to check.
+ *
+ * @return bool True when the directory is inside the Cacti directory.
+ */
+function plugin_routerconfigs_in_webroot($path) {
+	global $config;
+
+	$base     = realpath((string) ($config['base_path'] ?? ''));
+	$resolved = realpath((string) $path);
+
+	if ($base === false || $resolved === false) {
+		return false;
+	}
+
+	$base = rtrim($base, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
+
+	return str_starts_with(rtrim($resolved, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR, $base);
+}
+
+/**
+ * Checks a device address or TFTP server value: an IPv4 or IPv6 literal
+ * (including compressed forms such as '::1'), or a host name made only of
+ * letters, digits, '.', ':', '-' and '_', at most 128
+ * characters. The values are connected to and typed into device commands,
+ * so whitespace and control characters such as a newline are refused.
+ *
+ * @param mixed $address The value to check.
+ *
+ * @return bool True when the value is a usable address.
+ */
+function plugin_routerconfigs_valid_address($address) {
+	if (!is_string($address) || strlen($address) > 128) {
+		return false;
+	}
+
+	// IP literals, including compressed IPv6 such as '::1', are always valid.
+	if (filter_var($address, FILTER_VALIDATE_IP) !== false) {
+		return true;
+	}
+
+	return preg_match('/^[A-Za-z0-9][A-Za-z0-9.:_-]*$/D', $address) === 1;
+}
+
+/**
+ * Creates a private staging directory (mode 0700, owned by the poller)
+ * inside $parent. The TFTP backup directory is often writable by other
+ * users, who could swap a file for a symbolic link between a check and its
+ * use; inside the staging directory no one else can replace an entry.
+ * mkdir() fails rather than reusing an existing path.
+ *
+ * @param string $parent The directory to create the staging directory in.
+ *
+ * @return string|false The staging directory path, or false on failure.
+ */
+function plugin_routerconfigs_staging_dir($parent) {
+	if (!is_dir($parent) || !is_writable($parent)) {
+		return false;
+	}
+
+	$dir = rtrim($parent, '/' . DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . '.rc-stage-' . bin2hex(random_bytes(8));
+
+	return @mkdir($dir, 0700) ? $dir : false;
+}
+
+/**
+ * Moves a finished file out of a staging directory to $destination,
+ * restricting it to the poller (mode 0600) first. A file created with the
+ * default umask is readable by other users, and the staging directory's
+ * own 0700 mode no longer protects it once it is moved.
+ *
+ * @param string   $file        The staged file.
+ * @param string   $destination The final path.
+ * @param int|null $mode        The mode to set first, or null to keep the
+ *                              file's umask-based mode; defaults to 0600.
+ *
+ * @return bool True if the file was restricted and moved into place.
+ */
+function plugin_routerconfigs_staging_publish($file, $destination, ?int $mode = 0600) {
+	return is_file($file) && ($mode === null || @chmod($file, $mode)) && @rename($file, $destination);
+}
+
+/**
+ * Removes a staging directory created by plugin_routerconfigs_staging_dir()
+ * together with the entries left in it.
+ *
+ * @param string|false $dir The staging directory, or false for none.
+ *
+ * @return void
+ */
+function plugin_routerconfigs_staging_remove($dir) {
+	if ($dir === false || !is_dir($dir) || is_link($dir)) {
+		return;
+	}
+
+	foreach (scandir($dir) ?: [] as $entry) {
+		if ($entry !== '.' && $entry !== '..') {
+			@unlink($dir . DIRECTORY_SEPARATOR . $entry);
+		}
+	}
+
+	@rmdir($dir);
+}
+
+/**
+ * Resolves a stored backup row to a file path, only when its directory is
+ * the configured archive directory or one beneath it and its filename is a
+ * single plain file name. The directory and filename come from the
+ * plugin_routerconfigs_backups table, so they are checked again before a
+ * backup is read or removed.
+ *
+ * For reading, the canonical path of an existing file inside the archive is
+ * returned, so a link cannot be swapped between the check and the read. For
+ * removal ($for_read false) the file need not exist and the row's own path
+ * is returned, so retention removes a link itself rather than its target.
+ *
+ * @param array $backup   A backup row with 'directory' and 'filename'.
+ * @param bool  $for_read Whether the path will be read; defaults to true.
+ *
+ * @return string|false The contained file path, or false when the row is
+ *                      incomplete, points outside the archive directory,
+ *                      or, for reading, the file does not exist.
+ */
+function plugin_routerconfigs_backup_path(array $backup, bool $for_read = true) {
+	if (!isset($backup['directory']) || !isset($backup['filename'])) {
+		return false;
+	}
+
+	$root     = plugin_routerconfigs_archive_root();
+	$filename = plugin_routerconfigs_safe_name($backup['filename']);
+
+	if ($root === false || $filename === false) {
+		return false;
+	}
+
+	$dir = realpath((string) $backup['directory']);
+
+	if ($dir === false || !is_dir($dir)) {
+		return false;
+	}
+
+	$dir = rtrim($dir, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
+
+	// An archive root above Cacti must still never reach into Cacti itself.
+	if (!str_starts_with($dir, $root) || plugin_routerconfigs_in_webroot($dir)) {
+		return false;
+	}
+
+	$path     = $dir . $filename;
+	$resolved = realpath($path);
+
+	// A symlink inside the archive must not lead back out of it.
+	if ($resolved !== false && (!str_starts_with($resolved, $root) || plugin_routerconfigs_in_webroot(dirname($resolved)))) {
+		return false;
+	}
+
+	if ($for_read) {
+		return $resolved;
+	}
+
+	return $path;
+}
+
+/**
+ * Whether the current request was sent with the POST method. Pages call
+ * this before a state-changing action, since Cacti's CSRF check only covers
+ * POST requests.
+ *
+ * @return bool True for a POST request.
+ */
+function plugin_routerconfigs_is_post() {
+	return ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST';
+}
+
+/**
+ * Returns a usable rows-per-page value for a list page. A value below 1,
+ * such as the -1 'Default' choice or a crafted 0, falls back to Cacti's
+ * 'num_rows_table' setting, and then to 30.
+ *
+ * @param mixed $rows The requested rows per page.
+ *
+ * @return int The rows per page, at least 1.
+ */
+function plugin_routerconfigs_page_rows($rows) {
+	$rows = (int) $rows;
+
+	if ($rows < 1) {
+		$rows = (int) read_config_option('num_rows_table');
+	}
+
+	return $rows < 1 ? 30 : $rows;
+}
+
+/**
+ * Returns a usable page number for a list page, at least 1, so the
+ * LIMIT offset can never be negative.
+ *
+ * @param mixed $page The requested page number.
+ *
+ * @return int The page number.
+ */
+function plugin_routerconfigs_page_number($page) {
+	return max(1, (int) $page);
 }
 
 /**
@@ -1139,7 +1455,8 @@ function plugin_routerconfigs_diff_exclude_lines(array $lines, array $patterns, 
  *   more characters is hidden, and a line that opens a block, holds a
  *   -----BEGIN marker, or contains
  *   a secret-like word anywhere (passw, passphrase, pwd, secret, psk, key,
- *   community, md5, authentication, credential, token or private), and
+ *   community, md5, authentication, credential, token, private, mgmt-user,
+ *   encrypted, hash, cipher or ENC), and
  *   any 'snmp-server host', 'snmp-server user' or 'snmpv3 user' line, is
  *   reduced to its indentation and leading word.
  *
@@ -1205,7 +1522,7 @@ function plugin_routerconfigs_redact_lines(array $lines, ?int &$unclosed = null)
 		} elseif (preg_match('/^\s*(?:[0-9a-f]{8}\s*){2,}$|^\s*[A-Za-z0-9+\/]{40,}={0,2}\s*$/i', $line)) {
 			$lines[$index] = $match[1] . $hidden;
 		} elseif (trim($match[3]) !== '' && ($open || $begin !== false
-			|| preg_match('/passw|passphrase|pwd|secret|psk|key|community|md5|authentication|credential|token|private|^\s*snmp-server\s+(?:host|user)\s|^\s*snmpv3\s+user\s/i', $line))) {
+			|| preg_match('/passw|passphrase|pwd|secret|psk|key|community|md5|authentication|credential|token|private|mgmt-user|encrypted|hash|cipher|\bENC\s|^\s*snmp-server\s+(?:host|user)\s|^\s*snmpv3\s+user\s/i', $line))) {
 			$lines[$index] = $match[1] . (string) ($match[2] ?? '') . (($match[2] ?? '') === '' ? '' : ' ') . $hidden;
 		}
 	}
@@ -1403,36 +1720,25 @@ function plugin_routerconfigs_config_unified_diff(array $lines1, array $lines2, 
 }
 
 /**
- * Safely reads a stored backup file's contents, validating that the
- * resolved path stays within the backup's recorded directory (the same
- * containment check the Compare page uses) so a crafted directory/filename
- * cannot escape it.
+ * Safely reads a stored backup file's contents, only when the backup's
+ * directory lies within the configured archive directory and the resolved
+ * file stays inside it (see plugin_routerconfigs_backup_path()), so a
+ * crafted directory/filename cannot read another file.
  *
  * @param array $backup A backup row with 'directory' and 'filename'.
  *
  * @return string|false The file contents, or false when the row is
- *                      incomplete, the path escapes its directory, or the
- *                      file cannot be read.
+ *                      incomplete, the path escapes the archive directory,
+ *                      or the file cannot be read.
  */
 function plugin_routerconfigs_read_backup_file(array $backup) {
-	if (!isset($backup['directory']) || !isset($backup['filename'])) {
+	$path = plugin_routerconfigs_backup_path($backup);
+
+	if ($path === false || !is_file($path)) {
 		return false;
 	}
 
-	$dir      = plugin_routerconfigs_dir($backup['directory']);
-	$filepath = $dir . basename($backup['filename']);
-	$resolved = realpath($filepath);
-	$basedir  = realpath($dir);
-
-	if ($basedir === false || $resolved === false) {
-		return false;
-	}
-
-	if (!str_starts_with($resolved, rtrim($basedir, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR)) {
-		return false;
-	}
-
-	$content = @file_get_contents($resolved);
+	$content = @file_get_contents($path);
 
 	return $content === false ? false : $content;
 }
@@ -1605,7 +1911,7 @@ function plugin_routerconfigs_download_config(&$device, $backuptime, $buffer_deb
 		[$t_last, $t_next, $device['id']]);
 
 	$info    = plugin_routerconfigs_retrieve_account($device['id']);
-	$dir     = trim($device['directory']);
+	$dir     = trim((string) ($device['directory'] ?? ''));
 	$ip      = $device['ipaddress'];
 
 	if ($info === false) {
@@ -1616,8 +1922,17 @@ function plugin_routerconfigs_download_config(&$device, $backuptime, $buffer_deb
 		return false;
 	}
 
-	$backuppath  = plugin_routerconfigs_dir(trim(read_config_option('routerconfigs_backup_path')));
-	$archivepath = plugin_routerconfigs_dir(trim(read_config_option('routerconfigs_archive_path')));
+	$backuppath  = plugin_routerconfigs_dir(trim((string) read_config_option('routerconfigs_backup_path')));
+	$archiveroot = plugin_routerconfigs_archive_root();
+	$archivepath = $archiveroot;
+
+	if ($archiveroot === false) {
+		$fail_msg = __('ERROR: The Archive Path is not set, not an absolute path, not a directory, or inside the Cacti directory', 'routerconfigs');
+		plugin_routerconfigs_save_error($device['id'], null, $fail_msg);
+		plugin_routerconfigs_log($fail_msg);
+
+		return false;
+	}
 
 	$filename = plugin_routerconfigs_backup_filename($device['hostname']);
 
@@ -1741,6 +2056,10 @@ function plugin_routerconfigs_download_config(&$device, $backuptime, $buffer_deb
 		if (!$result) {
 			$connection->Log('DEBUG: Connected via ' . $connection->classType);
 
+			if ($connection instanceof PHPTelnet) {
+				plugin_routerconfigs_log(__("NOTICE: The login for Device '%s' was sent over unencrypted Telnet", $device['hostname'], 'routerconfigs'));
+			}
+
 			break;
 		}
 
@@ -1748,7 +2067,7 @@ function plugin_routerconfigs_download_config(&$device, $backuptime, $buffer_deb
 			if ($result === RCONFIG_CONNECT_HOSTKEY_FAILED) {
 				$fail_msg = __("ERROR: SSH host key verification failed for Device '%s'; refusing to send credentials or fall back to Telnet", $device['hostname'], 'routerconfigs');
 			} else {
-				$fail_msg = __("ERROR: SSH connection failed for Device '%s'; Telnet fallback is disabled while SSH host key verification is enabled", $device['hostname'], 'routerconfigs');
+				$fail_msg = __("ERROR: SSH connection failed for Device '%s'; it is not retried over Telnet unless 'Allow Telnet Fallback' is checked and 'Verify SSH Host Keys' is unchecked", $device['hostname'], 'routerconfigs');
 			}
 
 			plugin_routerconfigs_save_error($device['id'], null, $fail_msg);
@@ -1791,21 +2110,31 @@ function plugin_routerconfigs_download_config(&$device, $backuptime, $buffer_deb
 	$connection->Log("DEBUG: Checking for valid incoming file at $readname");
 	clearstatcache();
 
-	$file = false;
-	$data = false;
+	$file    = false;
+	$data    = false;
+	$staging = false;
+	$staged  = '';
 
-	if (!file_exists("$readname")) {
+	// Move the upload into a private staging directory before checking and
+	// reading it. The TFTP directory is often writable by others, who could
+	// otherwise swap the file for a link between the check and the read.
+	// rename() moves a link itself rather than its target.
+	if (!file_exists("$readname") && !is_link($readname)) {
 		$connection->Log("ERROR: Failed to find file at $readname");
+	} elseif (($staging = plugin_routerconfigs_staging_dir($backuppath)) === false || !@rename($readname, $staged = $staging . '/incoming')) {
+		$connection->Log("ERROR: Failed to move $readname into a private staging directory");
+	} elseif (is_link($staged) || !is_file($staged)) {
+		$connection->Log("ERROR: Refusing to read $readname because it is not a regular file");
 	} else {
-		if (filesize("$readname") > 0) {
+		if (filesize($staged) > 0) {
 			$connection->Log("DEBUG: Attempting to open file at $readname");
-			$file = @fopen("$readname", 'r');
+			$file = @fopen($staged, 'r');
 		}
 
 		if ($file === false) {
 			$connection->Log("ERROR: Failed to open file at $readname");
 		} else {
-			$readsize = filesize("$readname");
+			$readsize = filesize($staged);
 			$data     = $readsize > 0 ? @fread($file, $readsize) : '';
 			@fclose($file);
 
@@ -1815,6 +2144,9 @@ function plugin_routerconfigs_download_config(&$device, $backuptime, $buffer_deb
 		}
 	}
 
+	plugin_routerconfigs_staging_remove($staging);
+	clearstatcache();
+
 	if ($data === false) {
 		$connection->error(7);
 		plugin_routerconfigs_save_error($device['id'], $connection);
@@ -1823,11 +2155,8 @@ function plugin_routerconfigs_download_config(&$device, $backuptime, $buffer_deb
 		return false;
 	}
 
-	@unlink("$readname");
-	clearstatcache();
-
 	if (file_exists("$readname")) {
-		$connection->Log("WARNING: Failed to remove file at $readname");
+		$connection->Log("WARNING: A new file appeared at $readname while the backup was read");
 	}
 
 	if ($devicetype['checkendinconfig'] == 'on' && !plugin_routerconfigs_check_config($data)) {
@@ -1876,15 +2205,18 @@ function plugin_routerconfigs_download_config(&$device, $backuptime, $buffer_deb
 			}
 
 			if (preg_match('~^(host|set system )name ["]{0,1}([a-zA-Z0-9\._\-]+)["]{0,1}~i',$d,$matches)) {
-				$parsed = plugin_routerconfigs_safe_name(trim($matches[2]));
+				$parsed = trim($matches[2]);
 
-				if ($parsed !== false) {
+				// The parsed name becomes the stored hostname and the backup file
+				// name, so it must pass the same checks as a hostname typed into
+				// the device form. The configured address is kept as entered.
+				if (plugin_routerconfigs_valid_hostname($parsed) && plugin_routerconfigs_safe_name($parsed) !== false) {
 					$filename = $parsed;
 
 					db_execute_prepared('UPDATE plugin_routerconfigs_devices
-						SET hostname = ?, ipaddress = ?
+						SET hostname = ?
 						WHERE id = ?',
-						[$filename, $connection->ip(), $device['id']]);
+						[$filename, $device['id']]);
 				}
 			}
 		}
@@ -1907,14 +2239,20 @@ function plugin_routerconfigs_download_config(&$device, $backuptime, $buffer_deb
 	if (strlen($data) > 100) {
 		$connection->Log("DEBUG: Checking backup directory exists: $archivepath");
 
-		if (!is_dir("$archivepath")) {
+		// The dated and per-device folders must stay inside the archive root
+		// and outside the Cacti directory, checked before and after creation.
+		$contained = plugin_routerconfigs_archive_dir_contained($archivepath, $archiveroot);
+
+		if ($contained && !is_dir("$archivepath")) {
 			$connection->Log("DEBUG: Creating backup directory: $archivepath");
 			@mkdir("$archivepath", 0770, true);
 		}
 
 		$file = false;
 
-		if (!is_dir("$archivepath")) {
+		if (!$contained || !plugin_routerconfigs_archive_dir_contained($archivepath, $archiveroot)) {
+			$connection->Log("ERROR: Backup directory $archivepath is outside the Archive Path or inside the Cacti directory");
+		} elseif (!is_dir("$archivepath")) {
 			$connection->Log("ERROR: Failed to create backup directory: $archivepath");
 		} else {
 			$date     = date('Y-m-d-Hi');
@@ -1927,14 +2265,19 @@ function plugin_routerconfigs_download_config(&$device, $backuptime, $buffer_deb
 				$connection->Log("WARNING: Overwriting existing file '$savename'");
 			}
 
-			$file = @fopen($savename, 'w');
+			// Write in a private staging directory and rename the finished file
+			// over the destination, so a link planted at the predictable name
+			// is replaced rather than written through. The archive keeps its
+			// usual permissions, since the web server may read it as another user.
+			$staging = plugin_routerconfigs_staging_dir($archivepath);
+			$staged  = $staging === false ? false : $staging . DIRECTORY_SEPARATOR . 'archive';
+			$file    = $staged !== false && @file_put_contents($staged, $data) === strlen($data) && plugin_routerconfigs_staging_publish($staged, $savename, null);
+
+			plugin_routerconfigs_staging_remove($staging);
 
 			if ($file === false) {
-				$connection->Log("ERROR: Failed to open file '$savename' for writing");
+				$connection->Log("ERROR: Failed to write file '$savename'");
 			} else {
-				@fwrite($file, $data);
-				@fclose($file);
-
 				clearstatcache();
 				$filesize = @filesize("$savename");
 
@@ -2064,22 +2407,63 @@ function plugin_routerconfigs_retrieve_account($device) {
 		[$device]);
 
 	if (isset($info['username'])) {
-		if (isset($info['password']) && strlen($info['password']) > 0) {
-			$info['password'] = plugin_routerconfigs_decode($info['password']);
-		} else {
-			$info['password'] = '';
+		$upgrade = [];
+
+		foreach (['password', 'enablepw'] as $column) {
+			if (isset($info[$column]) && strlen($info[$column]) > 0) {
+				$stored        = $info[$column];
+				$info[$column] = plugin_routerconfigs_decode($stored);
+
+				// Re-store a legacy encoded value encrypted once a key is set.
+				if ($info[$column] !== '' && !str_starts_with($stored, RCONFIG_SECRET_PREFIX) && is_string(plugin_routerconfigs_secret_key())) {
+					$upgrade[$column] = [plugin_routerconfigs_encode($info[$column]), $stored];
+				}
+			} else {
+				$info[$column] = '';
+			}
 		}
 
-		if (isset($info['enablepw']) && strlen($info['enablepw']) > 0) {
-			$info['enablepw'] = plugin_routerconfigs_decode($info['enablepw']);
-		} else {
-			$info['enablepw'] = '';
+		// Only replace the value that was read, so an account edited in the
+		// meantime keeps its new credential.
+		$update = [
+			'password' => 'UPDATE plugin_routerconfigs_accounts SET password = ? WHERE id = ? AND password = ?',
+			'enablepw' => 'UPDATE plugin_routerconfigs_accounts SET enablepw = ? WHERE id = ? AND enablepw = ?',
+		];
+
+		foreach ($upgrade as $column => [$value, $stored]) {
+			db_execute_prepared($update[$column], [$value, $info['id'], $stored]);
 		}
 
 		return $info;
 	}
 
 	return false;
+}
+
+/**
+ * Returns the key used to encrypt stored account credentials, derived from
+ * the $routerconfigs_secret_key variable an administrator sets in Cacti's
+ * include/config.php, so the key is never stored in the database next to
+ * the values it protects. Returns false when no key is set, in which case
+ * credentials keep the legacy reversible encoding, and null when a key is
+ * set but cannot be used (shorter than 16 characters, or the sodium
+ * extension is missing in this PHP), so callers refuse to store
+ * credentials rather than silently leaving them unencrypted.
+ *
+ * @return string|false|null The 32 byte key, false, or null.
+ */
+function plugin_routerconfigs_secret_key() {
+	$secret = $GLOBALS['routerconfigs_secret_key'] ?? '';
+
+	if ($secret === '' || $secret === null) {
+		return false;
+	}
+
+	if (!is_string($secret) || strlen($secret) < 16 || !function_exists('sodium_crypto_secretbox')) {
+		return null;
+	}
+
+	return sodium_crypto_generichash($secret, '', SODIUM_CRYPTO_SECRETBOX_KEYBYTES);
 }
 
 /**
@@ -2096,6 +2480,27 @@ function plugin_routerconfigs_retrieve_account($device) {
  * @return string The decoded password value, or '' if decoding failed.
  */
 function plugin_routerconfigs_decode($info) {
+	if (str_starts_with((string) $info, RCONFIG_SECRET_PREFIX)) {
+		$key = plugin_routerconfigs_secret_key();
+		$raw = base64_decode(substr($info, strlen(RCONFIG_SECRET_PREFIX)), true);
+
+		if (!is_string($key) || $raw === false || strlen($raw) <= SODIUM_CRYPTO_SECRETBOX_NONCEBYTES) {
+			plugin_routerconfigs_log('ERROR: Unable to decrypt a stored credential; check $routerconfigs_secret_key in include/config.php');
+
+			return '';
+		}
+
+		$plain = sodium_crypto_secretbox_open(substr($raw, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES), substr($raw, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES), $key);
+
+		if ($plain === false) {
+			plugin_routerconfigs_log('ERROR: Unable to decrypt a stored credential; check $routerconfigs_secret_key in include/config.php');
+
+			return '';
+		}
+
+		return $plain;
+	}
+
 	$info = base64_decode($info, true);
 
 	if ($info === false) {
@@ -2116,17 +2521,35 @@ function plugin_routerconfigs_decode($info) {
 }
 
 /**
- * Encodes an account credential for storage: wraps it in an array with
- * randomized decoy keys/values around the real 'password' key, then
- * serializes and base64-encodes it. Called from router-accounts.php's
- * save_accounts() when saving a new/changed password or enable
- * password.
+ * Encodes an account credential for storage. With a key configured (see
+ * plugin_routerconfigs_secret_key()) the value is encrypted with
+ * sodium_crypto_secretbox() and stored as RCONFIG_SECRET_PREFIX followed by
+ * the base64 nonce and ciphertext. Without a key it falls back to the
+ * legacy reversible encoding: the value wrapped in an array with decoy
+ * keys, serialized and base64-encoded. Called from router-accounts.php's
+ * save_accounts() and plugin_routerconfigs_retrieve_account().
  *
  * @param string $info The plain-text credential value to encode.
  *
- * @return string The base64-encoded, serialized, obfuscated credential.
+ * @return string|false The stored form of the credential, or false when a
+ *                      key is configured but cannot be used.
  */
 function plugin_routerconfigs_encode($info) {
+	$key = plugin_routerconfigs_secret_key();
+
+	// A key is configured but encryption cannot run in this PHP.
+	if ($key === null) {
+		plugin_routerconfigs_log('ERROR: $routerconfigs_secret_key is set but cannot be used (too short, or the PHP sodium extension is missing); refusing to store a credential');
+
+		return false;
+	}
+
+	if ($key !== false) {
+		$nonce = random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
+
+		return RCONFIG_SECRET_PREFIX . base64_encode($nonce . sodium_crypto_secretbox((string) $info, $nonce, $key));
+	}
+
 	$crypt             = [rand(1, time()) => rand(1, time()), 'password' => '', rand(1, time()) => rand(1, time())];
 	$crypt['password'] = $info;
 	$crypt             = serialize($crypt);
@@ -2475,9 +2898,10 @@ function plugin_routerconfigs_bulk_edit_apply(array $ids, array $set, int $now):
 /**
  * Decide whether a failed transport may fall through to the next candidate.
  *
- * Refuses to fall back from a failed SSH attempt to Telnet when SSH host
- * key verification is enabled (since Telnet sends credentials
- * unencrypted with no equivalent verification), and never continues
+ * Refuses to fall back from a failed SSH attempt to Telnet unless the
+ * 'Allow Telnet Fallback' setting is on, and always while SSH host key
+ * verification is enabled (since Telnet sends credentials unencrypted with
+ * no equivalent verification), and never continues
  * after an explicit host-key mismatch regardless of connection type.
  * Called from plugin_routerconfigs_download_config() after each
  * connection class attempt fails.
@@ -2496,8 +2920,10 @@ function plugin_routerconfigs_should_try_next_connection($connection_type, $clas
 		return false;
 	}
 
+	// SSH/Telnet mode only falls back to cleartext Telnet when an
+	// administrator allows it, and never while host keys are verified.
 	if ($connection_type === RCONFIG_CONNECT_BOTH && $classname === 'PHPSsh' &&
-		read_config_option('routerconfigs_verify_hostkey') == 'on') {
+		(read_config_option('routerconfigs_verify_hostkey') == 'on' || read_config_option('routerconfigs_telnet_fallback') != 'on')) {
 		return false;
 	}
 
@@ -2583,7 +3009,24 @@ function plugin_routerconfigs_log($message, $log_level = POLLER_VERBOSITY_NONE) 
 	if ($debug) {
 		$log_level = POLLER_VERBOSITY_NONE;
 	}
-	cacti_log($message,!$config['is_web'],$environ, $log_level);
+	cacti_log($message, plugin_routerconfigs_log_output(), $environ, $log_level);
+}
+
+/**
+ * Whether log messages are also printed to standard output: true for a
+ * command-line run unless router-download.php was started with -q/--quiet,
+ * which sets $GLOBALS['routerconfigs_quiet']. Messages are written to the
+ * Cacti log either way.
+ *
+ * @return bool True to print log messages as well as logging them.
+ *
+ * @global array $config Cacti global configuration array; 'is_web' marks a
+ *                       web request.
+ */
+function plugin_routerconfigs_log_output() {
+	global $config;
+
+	return empty($config['is_web']) && empty($GLOBALS['routerconfigs_quiet']);
 }
 
 /**
@@ -2703,7 +3146,7 @@ function plugin_routerconfigs_view_device_config($backup_id = 0, $device_id = 0,
 			INNER JOIN plugin_routerconfigs_backups AS prb
 			ON prb.device=prd.id
 			WHERE prb.id=?',
-			[get_request_var('id')]);
+			[$backup_id]);
 	} elseif (!empty($device_id)) {
 		$device = db_fetch_row_prepared('SELECT prb.*, prd.hostname, prd.ipaddress
 			FROM plugin_routerconfigs_devices AS prd
@@ -2711,27 +3154,23 @@ function plugin_routerconfigs_view_device_config($backup_id = 0, $device_id = 0,
 			ON prb.device=prd.id
 			WHERE prd.id=?
 			ORDER BY btime DESC',
-			[get_request_var('id')]);
+			[$device_id]);
 	}
 
 	if (isset($device['id'])) {
 		ini_set('memory_limit', '256M');
 
 		$filepath = plugin_routerconfigs_dir($device['directory']) . basename($device['filename']);
-		$resolved = realpath($filepath);
-		$basedir  = realpath(plugin_routerconfigs_dir($device['directory']));
+		$resolved = plugin_routerconfigs_backup_path($device);
 
-		if ($basedir === false
-			|| ($resolved !== false
-				&& strpos($resolved, rtrim($basedir, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR) !== 0)
-		) {
-			$lines = [__('File path validation failed', 'routerconfigs')];
-		} elseif ($resolved !== false && file_exists($resolved)) {
+		if ($resolved !== false && is_file($resolved)) {
 			$lines = @file($resolved);
 
 			if ($lines === false) {
 				$lines = [__("File '%s' failed to load", $filepath, 'routerconfigs')];
 			}
+		} elseif (plugin_routerconfigs_backup_path($device, false) === false) {
+			$lines = [__('File path validation failed', 'routerconfigs')];
 		} else {
 			$lines = [__("File '%s' was not found", $filepath, 'routerconfigs')];
 		}

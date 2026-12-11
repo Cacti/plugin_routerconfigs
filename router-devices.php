@@ -44,11 +44,19 @@ switch (get_request_var('action')) {
 
 		break;
 	case 'actions':
-		actions_devices();
-
-		break;
 	case 'save':
-		save_devices();
+		// State-changing actions are only accepted over POST, where Cacti's
+		// CSRF check applies.
+		if (!plugin_routerconfigs_is_post()) {
+			header('Location: router-devices.php?header=false');
+			exit;
+		}
+
+		if (get_request_var('action') == 'actions') {
+			actions_devices();
+		} else {
+			save_devices();
+		}
 
 		break;
 	case 'edit':
@@ -453,7 +461,7 @@ function actions_devices() {
 		<td class='saveRow'>
 			<input type='hidden' name='action' value='actions'>
 			<input type='hidden' name='selected_items' value='" . serialize($device_array) . "'>
-			<input type='hidden' name='drp_action' value='" . get_request_var('drp_action') . "'>
+			<input type='hidden' name='drp_action' value='" . html_escape_request_var('drp_action') . "'>
 			$save_html
 		</td>
 	</tr>";
@@ -504,9 +512,12 @@ function save_devices() {
 		$save['enabled'] = '';
 	}
 
+	$ipaddress  = get_nfilter_request_var('ipaddress');
+	$tftpserver = get_nfilter_request_var('tftpserver');
+
 	$save['hostname']    = get_nfilter_request_var('hostname');
-	$save['ipaddress']   = get_nfilter_request_var('ipaddress');
-	$save['tftpserver']  = get_nfilter_request_var('tftpserver');
+	$save['ipaddress']   = is_string($ipaddress) ? trim($ipaddress) : '';
+	$save['tftpserver']  = is_string($tftpserver) ? trim($tftpserver) : '';
 	$save['directory']   = get_nfilter_request_var('directory');
 	$save['account']     = get_nfilter_request_var('account');
 	$save['devicetype']  = get_nfilter_request_var('devicetype');
@@ -519,6 +530,13 @@ function save_devices() {
 
 	if (!plugin_routerconfigs_valid_hostname($save['hostname'])) {
 		raise_message('rc_hostname_err', __('The Hostname is not valid. Use only letters, digits, spaces and the characters . - _ : and do not use path separators or "..".', 'routerconfigs'), MESSAGE_LEVEL_ERROR);
+
+		header('Location: router-devices.php?header=false&action=edit&id=' . (isset_request_var('id') ? get_request_var('id') : 0));
+		exit;
+	}
+
+	if (!plugin_routerconfigs_valid_address($save['ipaddress']) || ($save['tftpserver'] !== '' && !plugin_routerconfigs_valid_address($save['tftpserver']))) {
+		raise_message('rc_address_err', __('The IP Address is required, and it and the TFTP Server must be a host name or IP address without spaces.', 'routerconfigs'), MESSAGE_LEVEL_ERROR);
 
 		header('Location: router-devices.php?header=false&action=edit&id=' . (isset_request_var('id') ? get_request_var('id') : 0));
 		exit;
@@ -765,17 +783,8 @@ function show_devices() {
 
 	devices_validate_vars();
 
-	if (get_request_var('rows') == -1) {
-		$num_rows = read_config_option('num_rows_table');
-	} else {
-		$num_rows = get_request_var('rows');
-	}
-
-	if (isset_request_var('page')) {
-		$page = get_request_var('page');
-	} else {
-		$page = 1;
-	}
+	$num_rows = plugin_routerconfigs_page_rows(get_request_var('rows'));
+	$page     = plugin_routerconfigs_page_number(get_request_var('page'));
 
 	$sql_where  = '';
 	$sql_params = [];
@@ -783,17 +792,17 @@ function show_devices() {
 	$sql_order  = get_order_string();
 
 	if (get_request_var('account') != '-1') {
-		$sql_where .= ($sql_where == '' ? 'WHERE' : 'AND') . ' account = ?';
+		$sql_where .= ($sql_where == '' ? 'WHERE' : ' AND') . ' account = ?';
 		$sql_params[] = get_request_var('account');
 	}
 
 	if (get_request_var('devicetype') != '-1') {
-		$sql_where .= ($sql_where == '' ? 'WHERE' : 'AND') . ' devicetype = ?';
+		$sql_where .= ($sql_where == '' ? 'WHERE' : ' AND') . ' devicetype = ?';
 		$sql_params[] = get_request_var('devicetype');
 	}
 
 	if (get_request_var('filter') != '') {
-		$sql_where .= ($sql_where == '' ? 'WHERE' : 'AND') . ' (rc_d.id LIKE ? OR rc_d.ipaddress LIKE ? OR
+		$sql_where .= ($sql_where == '' ? 'WHERE' : ' AND') . ' (rc_d.id LIKE ? OR rc_d.ipaddress LIKE ? OR
 			rc_d.hostname LIKE ? OR rc_d.directory LIKE ? OR rc_d.account LIKE ? OR
 			rc_d.device LIKE ? OR rc_d.lastuser LIKE ?)';
 
@@ -836,7 +845,7 @@ function show_devices() {
 			) AS sleep,
 			IF(IFNULL(rc_d.timeout,'')='',
 				IF(IFNULL(rc_dt.timeout,'')='',
-					rc_sc.value,
+					rc_st.value,
 					rc_dt.timeout
 				),
 				rc_d.timeout
@@ -1012,7 +1021,6 @@ function show_devices() {
 		'nosort_lastbackup' => [
 			'display' => __('Last Backup', 'routerconfigs'),
 			'align'   => 'center',
-			'sort'    => 'ASC',
 			'tip'     => __('The last Backup time of the device', 'routerconfigs')
 		],
 		'devicetype' => [
@@ -1083,7 +1091,7 @@ function show_devices() {
 
 	form_start('router-devices.php', 'chk');
 
-	$nav = html_nav_bar('router-devices.php', MAX_DISPLAY_PAGES, get_request_var('page'), $num_rows, $total_rows, 10, 'Devices', 'page', 'main');
+	$nav = html_nav_bar('router-devices.php', MAX_DISPLAY_PAGES, $page, $num_rows, $total_rows, 10, 'Devices', 'page', 'main');
 	print $nav;
 
 	html_start_box('', '100%', false, 3, 'center', '');
@@ -1159,18 +1167,24 @@ function show_devices() {
 			}
 
 			// Loop through the interfaces left
-			foreach ($interfaces as $interfaceName) {
-				if ($interfaceName == 'ShellSsh') {
-					$cell .= '<a class="hyperLink" href="ssh://' . $row['ipaddress'] . '"><i class="fa fa-crosshairs" title="' . __esc('Connect via SSH', 'routerconfigs') . '"></i></a>';
-				}
+			$links = [
+				'ShellSsh'    => ['ssh', 'fa fa-crosshairs', __esc('Connect via SSH', 'routerconfigs')],
+				'ShellTelnet' => ['telnet', 'fa fa-cloud deviceRecovering', __esc('Connect via Telnet', 'routerconfigs')],
+			];
 
-				if ($interfaceName == 'ShellTelnet') {
-					$cell .= '<a class="hyperLink" href="telnet://' . $row['ipaddress'] . '"><i class="fa fa-cloud deviceRecovering" title="' . __esc('Connect via Telnet', 'routerconfigs') . '"></i></a>';
+			foreach ($interfaces as $interfaceName) {
+				if (isset($links[$interfaceName])) {
+					[$scheme, $icon, $title] = $links[$interfaceName];
+
+					// An IPv6 literal needs brackets in a URL authority.
+					$host = filter_var($row['ipaddress'], FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) !== false ? '[' . $row['ipaddress'] . ']' : $row['ipaddress'];
+
+					$cell .= '<a class="hyperLink" href="' . html_escape($scheme . '://' . $host) . '"><i class="' . $icon . '" title="' . $title . '"></i></a>';
 				}
 			}
 
 			if (file_exists($config['base_path'] . '/plugins/traceroute/tracenow.php')) {
-				$cell .= '<a class="hyperLink" href="' . html_escape($config['url_path'] . 'plugins/traceroute/tracenow.php?ip=' . $row['ipaddress']) . '"><i class="fa fa-route deviceRecovering" title="' . __esc('Trace Route', 'routerconfigs') . '"></i></a>';
+				$cell .= '<a class="hyperLink" href="' . html_escape($config['url_path'] . 'plugins/traceroute/tracenow.php?ip=' . urlencode((string) $row['ipaddress'])) . '"><i class="fa fa-route deviceRecovering" title="' . __esc('Trace Route', 'routerconfigs') . '"></i></a>';
 			}
 
 			$cell .= '<a class="linkEditMain" href="router-devices.php?action=viewdebug&id=' . $row['id'] . '"><i class="fa fa-bug deviceDown" title="' . __esc('Router Debug Info', 'routerconfigs') . '"></i></a>';

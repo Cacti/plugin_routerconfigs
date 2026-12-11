@@ -10,8 +10,10 @@
 describe('redirect safety in routerconfigs', function () {
 	it('calls exit or die after header Location redirects', function () {
 		$files = [
+		'includes/devices.php',
 		'includes/functions.php',
 		'router-accounts.php',
+		'router-backups.php',
 		'router-compare.php',
 		'router-devices.php',
 		'router-devtypes.php',

@@ -46,7 +46,7 @@ if (str_contains($dir, 'plugins')) {
 	chdir('../../');
 }
 
-$shortOpts = 'VvH:h:DdBbRrFf';
+$shortOpts = 'VvH:h:DdBbRrFfq';
 $longOpts  = [
 	'device:',
 	'devices:',
@@ -54,10 +54,14 @@ $longOpts  = [
 	'debug-buffer',
 	'retry',
 	'force',
+	'quiet',
 	'version',
 	'help',
 	'simulate-schedule'
 ];
+
+// routerconfigs_fail() reads $quiet, and option parsing can already fail.
+$quiet = false;
 
 $remaining = '';
 $options   = routerconfigs_getopts($shortOpts, $longOpts, $remaining);
@@ -124,6 +128,9 @@ foreach ($options as $arg => $value) {
 			$debug       = false;
 			$debugBuffer = false;
 			$quiet       = true;
+
+			// Keep logging to the Cacti log, but stop printing it as well.
+			$GLOBALS['routerconfigs_quiet'] = true;
 
 			break;
 		case 'r':

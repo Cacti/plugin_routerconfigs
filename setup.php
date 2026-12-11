@@ -153,8 +153,13 @@ function routerconfigs_check_upgrade() {
 	}
 
 	$info                 = plugin_routerconfigs_version();
-	$current              = $info['version'];
+	$current              = $info['version'] ?? '';
 	$old                  = db_fetch_cell_prepared('SELECT version FROM plugin_config WHERE directory = ?', ['routerconfigs']);
+
+	// Without a readable INFO version there is nothing to upgrade to.
+	if ($current === '') {
+		return;
+	}
 
 	if ($current != $old) {
 		// Create any missing tables up front, before the guarded historical
@@ -345,6 +350,21 @@ function routerconfigs_check_upgrade() {
 				['username:', 'HP Comware', 'usernmae:']);
 		}
 
+		if ($old != '' && cacti_version_compare($old, '3.0', '<')) {
+			// 3.0 defaults new installs to SSH only with host key checking.
+			// Pin the earlier defaults for settings an install never saved,
+			// so an upgrade does not change how its devices connect.
+			$legacy_settings = [
+				'routerconfigs_connecttype'     => RCONFIG_CONNECT_BOTH,
+				'routerconfigs_verify_hostkey'  => '',
+				'routerconfigs_telnet_fallback' => 'on',
+			];
+
+			foreach ($legacy_settings as $name => $value) {
+				db_execute_prepared('INSERT IGNORE INTO settings (name, value) VALUES (?, ?)', [$name, $value]);
+			}
+		}
+
 		// Add the MikroTik capture command column before AddDeviceTypes() seeds
 		// a row that uses it; routerconfigs_upgrade_tables() runs after the
 		// seeding.
@@ -381,7 +401,7 @@ function routerconfigs_check_upgrade() {
 		db_execute_prepared('UPDATE plugin_config
 			SET version = ?, name = ?, author = ?, webpage = ?
 			WHERE directory = ?',
-			[$info['version'], $info['longname'], $info['author'], $info['homepage'], 'routerconfigs']);
+			[$current, $info['longname'] ?? '', $info['author'] ?? '', $info['homepage'] ?? '', 'routerconfigs']);
 
 		routerconfigs_prune_files();
 	}
@@ -529,6 +549,20 @@ function routerconfigs_page_head() {
 }
 
 /**
+ * Returns Cacti's poller interval in seconds, or 300 when the setting is
+ * unset or invalid; read_config_option() returns false or '' for an unset
+ * value, which must not stop scheduled backups. Called from
+ * routerconfigs_poller_bottom().
+ *
+ * @return int The poller interval in seconds.
+ */
+function routerconfigs_poller_interval() {
+	$poller_interval = (int) read_config_option('poller_interval');
+
+	return $poller_interval > 0 ? $poller_interval : 300;
+}
+
+/**
  * Launches a background router-download.php process to run scheduled
  * device backups, once per poller interval near the top of each hour's
  * cycle, adding '--retry' outside the configured daily retry hour so
@@ -549,9 +583,7 @@ function routerconfigs_poller_bottom() {
 	$s = date('i', time()) * 60;
 
 	// Check for the polling interval, only valid with the Multipoller patch
-	$poller_interval = read_config_option('poller_interval');
-
-	$poller_interval ??= 300;
+	$poller_interval = routerconfigs_poller_interval();
 
 	if ($s < $poller_interval) {
 		$command_string = trim(read_config_option('path_php_binary'));

@@ -132,6 +132,38 @@ if (!function_exists('get_md5_include_css')) {
 	}
 }
 
+// Page-layout helpers used by the backup viewer. They print nothing unless a
+// test scripts them through $GLOBALS['__stub_overrides'].
+if (!function_exists('top_header')) {
+	function top_header() {
+		routerconfigs_test_stub('top_header', array(), null);
+	}
+}
+
+if (!function_exists('bottom_footer')) {
+	function bottom_footer() {
+		routerconfigs_test_stub('bottom_footer', array(), null);
+	}
+}
+
+if (!function_exists('form_alternate_row')) {
+	function form_alternate_row($row_id = '', $light = false, $disabled = false) {
+		routerconfigs_test_stub('form_alternate_row', array($row_id, $light, $disabled), null);
+	}
+}
+
+if (!function_exists('html_start_box')) {
+	function html_start_box($title, $width, $div, $cell_padding, $align, $add_text, $add_label = false) {
+		routerconfigs_test_stub('html_start_box', array($title, $width, $div, $cell_padding, $align, $add_text, $add_label), null);
+	}
+}
+
+if (!function_exists('html_end_box')) {
+	function html_end_box($trailing_br = true, $div = false) {
+		routerconfigs_test_stub('html_end_box', array($trailing_br, $div), null);
+	}
+}
+
 if (!function_exists('db_execute')) {
 	function db_execute($sql) {
 		$GLOBALS['__test_db_calls'][] = array('fn' => 'db_execute', 'sql' => $sql, 'params' => array());

@@ -91,21 +91,18 @@ class PHPScp extends PHPConnection implements ShellSsh {
 			return $rv;
 		}
 
-		if (strlen($this->ip)) {
-			if (!$this->connection = $this->sshConnect()) {
-				$rv = 1;
-			} elseif (!plugin_routerconfigs_verify_ssh_hostkey($this->device['id'], $this->sshHostKey())) {
-				$this->Log('ERROR: SSH host key verification failed for ' . $this->server);
+		if (!strlen($this->ip)) {
+			$rv = 2;
+		} elseif (!$this->connection = $this->sshConnect()) {
+			$rv = 1;
+		} elseif (!plugin_routerconfigs_verify_ssh_hostkey($this->device['id'], $this->sshHostKey())) {
+			$this->Log('ERROR: SSH host key verification failed for ' . $this->server);
 
-				return RCONFIG_CONNECT_HOSTKEY_FAILED;
-			} else {
-				// try to authenticate
-				if (!$this->sshAuthPassword()) {
-					$rv = 3;
-				} else {
-					$this->Log('DEBUG: okay: logged in...');
-				}
-			}
+			return RCONFIG_CONNECT_HOSTKEY_FAILED;
+		} elseif (!$this->sshAuthPassword()) {
+			$rv = 3;
+		} else {
+			$this->Log('DEBUG: okay: logged in...');
 		}
 
 		if ($rv) {
@@ -149,11 +146,25 @@ class PHPScp extends PHPConnection implements ShellSsh {
 			$this->Log("DEBUG: Using PHP Internal 'ssh2_scp_recv' command");
 			$this->Log("DEBUG: Attempting to download '$scp_source' to '$scp_dest'");
 
-			return $this->sshScpRecv($scp_source, $scp_dest);
+			// Receive into a private staging directory and rename the file into
+			// place, so no other user can swap the file or a link at the
+			// destination while it is written.
+			$staging = plugin_routerconfigs_staging_dir(dirname($scp_dest));
+
+			if ($staging === false) {
+				return false;
+			}
+
+			$temp = $staging . DIRECTORY_SEPARATOR . 'incoming';
+			$ok   = $this->sshScpRecv($scp_source, $temp) && plugin_routerconfigs_staging_publish($temp, $scp_dest);
+
+			plugin_routerconfigs_staging_remove($staging);
+
+			return $ok;
 		} else {
 			$this->Log("DEBUG: Using external '$scp_path' command");
 
-			$scp_args = cacti_escapeshellarg($this->user . '@' . $this->server . ':' . $scp_source) . ' ' . cacti_escapeshellarg($scp_dest);
+			$scp_args = cacti_escapeshellarg($this->user . '@' . $this->socketHost($this->server) . ':' . $scp_source) . ' ' . cacti_escapeshellarg($scp_dest);
 
 			$this->Log("DEBUG: Using external '$scp_path' command with \"$scp_args\"");
 

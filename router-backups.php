@@ -139,23 +139,13 @@ function show_devices() {
 
 	backups_validate_vars();
 
-	// if the number of rows is -1, set it to the default
-	if (get_request_var('rows') == -1) {
-		$num_rows = read_config_option('num_rows_table');
-	} else {
-		$num_rows = get_request_var('rows');
-	}
-
-	if (get_filter_request_var('page') > 0) {
-		$page = get_request_var('page');
-	} else {
-		$page = 1;
-	}
+	$num_rows = plugin_routerconfigs_page_rows(get_request_var('rows'));
+	$page     = plugin_routerconfigs_page_number(get_request_var('page'));
 
 	$sql_where  = '';
 	$sql_params = [];
 	$sql_order  = get_order_string();
-	$sql_limit  = 'LIMIT ' . ($num_rows * (get_request_var('page') - 1)) . ', ' . $num_rows;
+	$sql_limit  = 'LIMIT ' . ($num_rows * ($page - 1)) . ', ' . $num_rows;
 
 	if (get_request_var('device') > 0) {
 		$sql_where    = 'WHERE prb.device = ?';
@@ -247,7 +237,7 @@ function show_devices() {
 						<select id='device'>
 							<option value='-1'<?php if (get_request_var('device') == '-1') {?> selected<?php }?>><?php print __('Any','routerconfigs'); ?></option>
 							<?php
-							$devices = db_fetch_assoc('SELECT id, hostname FROM plugin_routerconfigs_devices ORDER BY hostname');
+							$devices = db_fetch_assoc_prepared('SELECT id, hostname FROM plugin_routerconfigs_devices ORDER BY hostname', []);
 
 	if (cacti_sizeof($devices)) {
 		foreach ($devices as $device) {
@@ -311,10 +301,9 @@ function show_devices() {
 			'sort'    => 'ASC',
 			'tip'     => __('The internal database ID for this Device.  Useful when performing automation or debugging.', 'routerconfigs')
 		],
-		'functions' => [
+		'nosort_functions' => [
 			'display' => __('Functions', 'routerconfigs'),
 			'align'   => 'center',
-			'sort'    => 'ASC',
 			'tip'     => __('Perform functions against this backup','routerconfigs')
 		],
 		'directory' => [
@@ -351,7 +340,7 @@ function show_devices() {
 
 	form_start('router-backups.php', 'chk');
 
-	$nav = html_nav_bar('router-backups.php', MAX_DISPLAY_PAGES, get_request_var('page'), $num_rows, $total_rows, 7, 'Backups', 'page', 'main');
+	$nav = html_nav_bar('router-backups.php', MAX_DISPLAY_PAGES, $page, $num_rows, $total_rows, 7, 'Backups', 'page', 'main');
 
 	print $nav;
 
@@ -360,7 +349,7 @@ function show_devices() {
 	html_header_sort($display_text, get_request_var('sort_column'), get_request_var('sort_direction'));
 
 	if (cacti_sizeof($result)) {
-		$r      = db_fetch_assoc('SELECT device, id FROM plugin_routerconfigs_backups ORDER BY btime ASC');
+		$r      = db_fetch_assoc_prepared('SELECT device, id FROM plugin_routerconfigs_backups ORDER BY btime ASC', []);
 		$latest = [];
 
 		if (cacti_count($r)) {
@@ -400,6 +389,4 @@ function show_devices() {
 	html_end_box(false);
 
 	form_end();
-
-	bottom_footer();
 }

@@ -40,7 +40,8 @@ trait RouterconfigsTestSshAdapter {
 	}
 
 	protected function sshScpRecv($source, $destination) {
-		return true;
+		// ssh2_scp_recv() creates the destination file.
+		return file_put_contents($destination, "end\n") !== false;
 	}
 }
 
@@ -299,8 +300,14 @@ describe('plugin_routerconfigs_should_try_next_connection: transport fallback', 
 		expect(plugin_routerconfigs_should_try_next_connection(RCONFIG_CONNECT_BOTH, 'PHPSsh', 4))->toBeFalse();
 	});
 
-	it('retains the legacy SSH-to-Telnet fallback when verification is off', function () {
+	it('retains the legacy SSH-to-Telnet fallback when verification is off and fallback is allowed', function () {
+		$GLOBALS['__t_opt']['routerconfigs_telnet_fallback'] = 'on';
+
 		expect(plugin_routerconfigs_should_try_next_connection(RCONFIG_CONNECT_BOTH, 'PHPSsh', 1))->toBeTrue();
+	});
+
+	it('does not fall back to Telnet unless the fallback is allowed', function () {
+		expect(plugin_routerconfigs_should_try_next_connection(RCONFIG_CONNECT_BOTH, 'PHPSsh', 1))->toBeFalse();
 	});
 
 	it('retains normal transport handling for SCP-only failures', function () {
@@ -401,6 +408,9 @@ describe('PHPScp::Download: verified mode disables the external SCP path', funct
 		$GLOBALS['__t_opt']['routerconfigs_verify_hostkey'] = 'on';
 		$GLOBALS['__t_opt']['routerconfigs_scp_path']       = '';
 
+		$dir = sys_get_temp_dir() . '/rc-scp-verified-' . uniqid() . '/';
+		mkdir($dir);
+
 		$scpTransport = new RouterconfigsTestPHPScp(
 			['configfile' => '/running-config'],
 			['id' => 7, 'ipaddress' => '127.0.0.1'],
@@ -411,7 +421,10 @@ describe('PHPScp::Download: verified mode disables the external SCP path', funct
 			false
 		);
 
-		expect($scpTransport->Download('backup.cfg', '/tmp/'))->toBeTrue();
+		expect($scpTransport->Download('backup.cfg', $dir))->toBeTrue();
+
+		unlink($dir . 'backup.cfg');
+		rmdir($dir);
 	});
 });
 

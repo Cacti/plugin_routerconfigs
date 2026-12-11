@@ -92,7 +92,16 @@ abstract class PHPShellConnection extends PHPConnection {
 
 		// Per-device TFTP server overrides the global default when set (issue #133).
 		$tftpserver = plugin_routerconfigs_device_tftpserver($this->device);
-		$command    = $this->deviceType['copytftp'];
+		$command    = (string) ($this->deviceType['copytftp'] ?? '');
+
+		// The server is typed into the device CLI, so a stored value holding a
+		// newline or other non-address characters could run extra commands.
+		if ($tftpserver !== '' && !plugin_routerconfigs_valid_address($tftpserver)) {
+			$this->Log('ERROR: The TFTP Server is not a valid host name or IP address');
+			$this->error(5);
+
+			return false;
+		}
 
 		if (stristr($command, '%SERVER%')) {
 			$command = str_ireplace('%SERVER%', $tftpserver, $command);
@@ -159,7 +168,7 @@ abstract class PHPShellConnection extends PHPConnection {
 				$this->Log('DEBUG: Confirmation prompt found');
 
 				if ($try_prompt == '' && !$confirmed) {
-					$try_command = $this->deviceType['confirm'];
+					$try_command = (string) ($this->deviceType['confirm'] ?? '');
 					$try_prompt  = 'confirmation:';
 					$confirmed   = true;
 				}
@@ -188,9 +197,10 @@ abstract class PHPShellConnection extends PHPConnection {
 					}
 				}
 
+				// An empty Confirm Prompt has always matched any question here.
 				if ($try_prompt == '' && !$confirmed &&
-					(preg_match('/' . $this->deviceType['promptconfirm'] . '/i', $response) || $this->deviceType['forceconfirm'])) {
-					$try_command = $this->deviceType['confirm'];
+					((string) ($this->deviceType['promptconfirm'] ?? '') === '' || $this->promptMatches('promptconfirm', $response) || !empty($this->deviceType['forceconfirm']))) {
+					$try_command = (string) ($this->deviceType['confirm'] ?? '');
 					$try_prompt  = 'confirmation:';
 					$confirmed   = true;
 				}
@@ -232,57 +242,12 @@ abstract class PHPShellConnection extends PHPConnection {
 			if (cacti_sizeof($version)) {
 				foreach ($version as $v) {
 					if (str_contains($v, ' uptime is ')) {
-						$uptime = 0;
-						$up     = trim(substr($v, strpos($v, ' uptime is ') + 11));
-						$up     = explode(',', $up);
-						$x      = 0;
-
-						foreach ($up as $u) {
-							$s = explode(' ', trim($u));
-
-							switch (trim($s[1])) {
-								case 'years':
-								case 'year':
-									$uptime += ((int) $s[0] * 31449600);
-
-									break;
-								case 'months':
-								case 'month':
-									$uptime += ((int) $s[0] * 2419200);
-
-									break;
-								case 'weeks':
-								case 'week':
-									$uptime += ((int) $s[0] * 604800);
-
-									break;
-								case 'days':
-								case 'day':
-									$uptime += ((int) $s[0] * 86400);
-
-									break;
-								case 'hours':
-								case 'hour':
-									$uptime += ((int) $s[0] * 3600);
-
-									break;
-								case 'minutes':
-								case 'minute':
-									$uptime += ((int) $s[0] * 60);
-
-									break;
-								case 'seconds':
-								case 'second':
-									$uptime += $s[0];
-
-									break;
-							}
-						}
+						$uptime = $this->uptimeSeconds(substr($v, strpos($v, ' uptime is ') + 11));
 
 						$this->lastuser   = '-- Reboot --';
 						$this->lastchange = $t - $uptime;
 
-						$ver_diff = $this->lastchange - $this->device['lastchange'];
+						$ver_diff = $this->lastchange - (int) ($this->device['lastchange'] ?? 0);
 
 						if ($ver_diff < 0) {
 							$ver_diff = $ver_diff * -1;
@@ -297,6 +262,46 @@ abstract class PHPShellConnection extends PHPConnection {
 		}
 
 		return true;
+	}
+
+	/**
+	 * Converts the text after 'uptime is' in a 'show version' reply, such
+	 * as '2 years, 3 weeks, 1 day, 4 hours, 5 minutes', into seconds. A
+	 * part without a unit, or whose count is not a whole number, is
+	 * skipped. Called from Download().
+	 *
+	 * @param string $text The uptime text.
+	 *
+	 * @return int The uptime in seconds.
+	 */
+	protected function uptimeSeconds($text) {
+		$units = [
+			'year'   => 31449600,
+			'month'  => 2419200,
+			'week'   => 604800,
+			'day'    => 86400,
+			'hour'   => 3600,
+			'minute' => 60,
+			'second' => 1,
+		];
+
+		$uptime = 0;
+
+		foreach (explode(',', trim((string) $text)) as $part) {
+			$s = preg_split('/\s+/', trim($part)) ?: [];
+
+			if (!isset($s[1]) || !ctype_digit($s[0])) {
+				continue;
+			}
+
+			$unit = rtrim(strtolower($s[1]), 's');
+
+			if (isset($units[$unit])) {
+				$uptime += (int) $s[0] * $units[$unit];
+			}
+		}
+
+		return $uptime;
 	}
 
 	/**

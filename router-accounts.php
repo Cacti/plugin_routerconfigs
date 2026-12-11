@@ -45,11 +45,19 @@ if (isset_request_var('username')) {
 
 switch (get_request_var('action')) {
 	case 'actions':
-		actions_accounts();
-
-		break;
 	case 'save':
-		save_accounts();
+		// State-changing actions are only accepted over POST, where Cacti's
+		// CSRF check applies.
+		if (!plugin_routerconfigs_is_post()) {
+			header('Location: router-accounts.php?header=false');
+			exit;
+		}
+
+		if (get_request_var('action') == 'actions') {
+			actions_accounts();
+		} else {
+			save_accounts();
+		}
 
 		break;
 	case 'edit':
@@ -211,17 +219,28 @@ function save_accounts() {
 	if (get_nfilter_request_var('enablepw') == get_nfilter_request_var('enablepw_confirm')) {
 		if (!isempty_request_var('enablepw')) {
 			$save['enablepw'] = plugin_routerconfigs_encode(get_nfilter_request_var('enablepw'));
-		} else {
+		} elseif ($save['id'] < 1 || isset_request_var('clear_enablepw')) {
 			$save['enablepw'] = '';
 		}
 	} else {
 		raise_message(4);
 	}
 
-	$id = sql_save($save, 'plugin_routerconfigs_accounts', 'id');
+	if (($save['password'] ?? null) === false || ($save['enablepw'] ?? null) === false) {
+		raise_message('rc_encrypt_err', __('The credentials were not saved: $routerconfigs_secret_key is set in include/config.php, but it is shorter than 16 characters or the PHP sodium extension is not available.', 'routerconfigs'), MESSAGE_LEVEL_ERROR);
+	}
 
 	if (is_error_message()) {
-		header('Location: router-accounts.php?header=false&action=edit&id=' . (empty($id) ? get_request_var('id') : $id));
+		header('Location: router-accounts.php?header=false&action=edit&id=' . get_request_var('id'));
+		exit;
+	}
+
+	$id = sql_save($save, 'plugin_routerconfigs_accounts', 'id');
+
+	if (empty($id)) {
+		raise_message(2);
+
+		header('Location: router-accounts.php?header=false&action=edit&id=' . get_request_var('id'));
 		exit;
 	}
 
@@ -260,8 +279,11 @@ function edit_accounts() {
 			exit;
 		}
 
+		// Never send stored secrets back to the browser; a blank field keeps
+		// the saved value.
 		$account['password'] = '';
-		$header_label        = __('Account: [edit: %s]', $account['name'], 'routerconfigs');
+		$account['enablepw'] = '';
+		$header_label        = __esc('Account: [edit: %s]', $account['name'], 'routerconfigs');
 	} else {
 		$header_label = __('Account: [new]', 'routerconfigs');
 	}
@@ -316,16 +338,17 @@ function show_accounts() {
 	get_filter_request_var('page');
 	load_current_session_value('page', 'sess_wmi_accounts_current_page', '1');
 	$num_rows = 30;
+	$page     = plugin_routerconfigs_page_number(get_request_var('page'));
 
 	$result = db_fetch_assoc_prepared('SELECT *
 		FROM plugin_routerconfigs_accounts
-		LIMIT ' . ($num_rows * ((int) get_request_var('page') - 1)) . ', ' . $num_rows,
+		LIMIT ' . ($num_rows * ($page - 1)) . ', ' . $num_rows,
 		[]);
 
 	$total_rows = db_fetch_cell_prepared('SELECT COUNT(*)
 		FROM plugin_routerconfigs_accounts', []);
 
-	$nav = html_nav_bar('router-accounts.php', MAX_DISPLAY_PAGES, get_request_var('page'), $num_rows, $total_rows, 5, __('Accounts', 'routerconfigs'), 'page', 'main');
+	$nav = html_nav_bar('router-accounts.php', MAX_DISPLAY_PAGES, $page, $num_rows, $total_rows, 5, __('Accounts', 'routerconfigs'), 'page', 'main');
 
 	form_start('router-accounts.php', 'chk');
 

@@ -91,21 +91,18 @@ class PHPSftp extends PHPConnection implements ShellSsh {
 			return $rv;
 		}
 
-		if (strlen($this->ip)) {
-			if (!$this->connection = $this->sshConnect()) {
-				$rv = 1;
-			} elseif (!plugin_routerconfigs_verify_ssh_hostkey($this->device['id'], $this->sshHostKey())) {
-				$this->Log('ERROR: SSH host key verification failed for ' . $this->server);
+		if (!strlen($this->ip)) {
+			$rv = 2;
+		} elseif (!$this->connection = $this->sshConnect()) {
+			$rv = 1;
+		} elseif (!plugin_routerconfigs_verify_ssh_hostkey($this->device['id'], $this->sshHostKey())) {
+			$this->Log('ERROR: SSH host key verification failed for ' . $this->server);
 
-				return RCONFIG_CONNECT_HOSTKEY_FAILED;
-			} else {
-				// try to authenticate
-				if (!$this->sshAuthPassword()) {
-					$rv = 3;
-				} else {
-					$this->Log('DEBUG: okay: logged in...');
-				}
-			}
+			return RCONFIG_CONNECT_HOSTKEY_FAILED;
+		} elseif (!$this->sshAuthPassword()) {
+			$rv = 3;
+		} else {
+			$this->Log('DEBUG: okay: logged in...');
 		}
 
 		if ($rv) {
@@ -137,6 +134,41 @@ class PHPSftp extends PHPConnection implements ShellSsh {
 
 		$this->Log("DEBUG: Attempting to download '$sftp_source' to '$sftp_dest'");
 
+		$contents = $this->sftpRead($sftp_source);
+
+		if ($contents === false || $contents === '') {
+			$this->Log("DEBUG: Failed to download file '$sftp_source'");
+
+			return false;
+		}
+		// Write in a private staging directory and rename the file into place,
+		// so no other user can swap the file or a link at the destination
+		// while it is written.
+		$staging = plugin_routerconfigs_staging_dir(dirname($sftp_dest));
+		$temp    = $staging === false ? false : $staging . DIRECTORY_SEPARATOR . 'incoming';
+		$ok      = $temp !== false && file_put_contents($temp, $contents) === strlen($contents) && plugin_routerconfigs_staging_publish($temp, $sftp_dest);
+
+		plugin_routerconfigs_staging_remove($staging);
+
+		if (!$ok) {
+			$this->Log("DEBUG: Failed to write to file '$sftp_dest'");
+
+			return false;
+		}
+
+		return true;
+	}
+
+	/**
+	 * Reads a remote file through the ssh2.sftp:// stream wrapper on the
+	 * current SSH connection. Kept apart from Download() so the local write
+	 * can be exercised without the ssh2 extension.
+	 *
+	 * @param string $source The remote file path.
+	 *
+	 * @return string|false The file contents, or false on failure.
+	 */
+	protected function sftpRead($source) {
 		$sftp = @ssh2_sftp($this->connection);
 
 		if (!$sftp) {
@@ -145,9 +177,8 @@ class PHPSftp extends PHPConnection implements ShellSsh {
 			return false;
 		}
 
-		$sftpfile = 'ssh2.sftp://' . intval($sftp) . $sftp_source;
-
-		$stream = fopen($sftpfile, 'r');
+		$sftpfile = 'ssh2.sftp://' . intval($sftp) . $source;
+		$stream   = @fopen($sftpfile, 'r');
 
 		if (!is_resource($stream)) {
 			$this->Log("DEBUG: Failed to open stream to file '$sftpfile'");
@@ -157,21 +188,10 @@ class PHPSftp extends PHPConnection implements ShellSsh {
 
 		$contents = stream_get_contents($stream);
 
-		if (!$contents) {
-			$this->Log("DEBUG: Failed to download file '$sftpfile'");
+		fclose($stream);
 
-			return false;
-		}
-
-		if (!file_put_contents($sftp_dest, $contents)) {
-			$this->Log("DEBUG: Failed to write to file '$sftp_dest'");
-
-			return false;
-		}
-
-		return true;
+		return $contents;
 	}
-
 	/**
 	 * Translates a Connect()/Download() numeric result code into a
 	 * human-readable error message, recording the code on $this->error.
