@@ -263,4 +263,13 @@ describe('Horde_Text_Diff_Renderer_table and _marker: rendered output', function
 		expect($split->final)->toContain('<ins>new &lt;x&gt;</ins>')->not->toContain('<del>');
 		expect($split->orig)->toContain('keep');
 	});
+
+	it('keeps every preceding line when fewer than the context limit precede a change', function (): void {
+		$diff     = new Horde_Text_Diff('Native', [['one', 'two', 'old'], ['one', 'two', 'new']]);
+		$renderer = new Horde_Text_Diff_Renderer_marker(['leading_context_lines' => 3, 'trailing_context_lines' => 3]);
+		$split    = $renderer->render1($diff);
+
+		expect($split->orig)->toContain('one')->toContain('two');
+		expect($split->final)->toContain('one')->toContain('two');
+	});
 });

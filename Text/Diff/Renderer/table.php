@@ -452,7 +452,8 @@ class Horde_Text_Diff_Renderer_marker extends Horde_Text_Diff_Renderer {
 				$context = $edit->orig;
 			} else {
 				if (!is_array($block)) {
-					$context = array_slice($context, count($context) - $nlead);
+					// Clamp so a short run of preceding lines is kept whole.
+					$context = array_slice($context, max(0, count($context) - $nlead));
 					$x0      = $xi - count($context);
 					$y0      = $yi - count($context);
 					$block   = [];
