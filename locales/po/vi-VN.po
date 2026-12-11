@@ -4,7 +4,19 @@
 # FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
 #
 msgid ""
-msgstr "Project-Id-Version: \nReport-Msgid-Bugs-To: developers@cacti.net\nPOT-Creation-Date: 2026-11-13 14:35-0500\nPO-Revision-Date: 2026-11-26 10:48+0000\nLast-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\nLanguage-Team: Vietnamese <https://translate.cacti.net/projects/cacti/routerconfigs/vi/>\nLanguage: vi-VN\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nPlural-Forms: nplurals=1; plural=0;\nX-Generator: Weblate 5.11.4\n"
+msgstr ""
+"Project-Id-Version: \n"
+"Report-Msgid-Bugs-To: developers@cacti.net\n"
+"POT-Creation-Date: 2026-12-10 18:55-0500\n"
+"PO-Revision-Date: 2026-11-26 10:48+0000\n"
+"Last-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\n"
+"Language-Team: Vietnamese <https://translate.cacti.net/projects/cacti/routerconfigs/vi/>\n"
+"Language: vi-VN\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+"X-Generator: Weblate 5.11.4\n"
 
 #: includes/arrays.php
 msgid "Delete"
@@ -235,8 +247,18 @@ msgid "Enable Password"
 msgstr "Mật khẩu Enable"
 
 #: includes/arrays.php
-msgid "Your Enable Password, if required."
-msgstr "Mật khẩu Enable của bạn, nếu cần."
+msgid "Your Enable Password, if required. When editing an account, leave it blank to keep the saved Enable Password."
+msgstr ""
+
+#: includes/arrays.php
+#, fuzzy
+#| msgid "Enable Password"
+msgid "Clear Enable Password"
+msgstr "Mật khẩu Enable"
+
+#: includes/arrays.php
+msgid "Check this box to remove the saved Enable Password from this account."
+msgstr ""
 
 #: includes/arrays.php
 msgid "Enable Device"
@@ -635,6 +657,14 @@ msgid "Record each device's SSH host key on first connect and refuse to send cre
 msgstr "Ghi lại khóa máy chủ SSH của từng thiết bị ở lần kết nối đầu tiên và từ chối gửi thông tin xác thực nếu khóa này thay đổi sau đó. Chế độ SSH/Telnet sẽ không chuyển dự phòng sang Telnet khi bật xác minh. Sau khi thay đổi khóa hợp lệ, hãy dùng hành động thiết bị để xóa khóa máy chủ đã lưu."
 
 #: includes/arrays.php
+msgid "Allow Telnet Fallback"
+msgstr ""
+
+#: includes/arrays.php
+msgid "When checked, a device using the SSH/Telnet connection type that cannot be reached over SSH is retried over Telnet, which sends the login and enable passwords unencrypted. Ignored while Verify SSH Host Keys is checked. Devices set to Telnet always use Telnet."
+msgstr ""
+
+#: includes/arrays.php
 msgid "TFTP Server IP"
 msgstr "IP máy chủ TFTP"
 
@@ -647,7 +677,9 @@ msgid "TFTP Backup Directory Path"
 msgstr "Đường dẫn thư mục sao lưu TFTP"
 
 #: includes/arrays.php
-msgid "The path to where your Configs will be backed up, it must be the path that the local TFTP Server writes to."
+#, fuzzy
+#| msgid "The path to where your Configs will be backed up, it must be the path that the local TFTP Server writes to."
+msgid "The path to where your Configs will be backed up, it must be the path that the local TFTP Server writes to. It must be outside the Cacti directory, so the web server never serves it."
 msgstr "Đường dẫn đến nơi sao lưu cấu hình của bạn; đây phải là đường dẫn mà máy chủ TFTP cục bộ ghi vào."
 
 #: includes/arrays.php
@@ -655,8 +687,10 @@ msgid "Archive Directory Path"
 msgstr "Đường dẫn thư mục lưu trữ"
 
 #: includes/arrays.php
-msgid "The path to where your Configs will be archived (moved from TFTP directory)"
-msgstr "Đường dẫn đến nơi lưu trữ cấu hình của bạn (được di chuyển từ thư mục TFTP)"
+#, fuzzy
+#| msgid "The path to where your Configs will be backed up, it must be the path that the local TFTP Server writes to."
+msgid "The path to where your Configs will be archived (moved from TFTP directory). It must be an absolute path outside the Cacti directory, so the web server never serves it."
+msgstr "Đường dẫn đến nơi sao lưu cấu hình của bạn; đây phải là đường dẫn mà máy chủ TFTP cục bộ ghi vào."
 
 #: includes/arrays.php
 msgid "Email Options"
@@ -774,7 +808,9 @@ msgid "NOTICE: Starting automatic backup"
 msgstr "THÔNG BÁO: Bắt đầu sao lưu tự động"
 
 #: includes/functions.php
-msgid "FATAL: TFTP Backup Path is not set or is not a directory"
+#, fuzzy
+#| msgid "FATAL: TFTP Backup Path is not set or is not a directory"
+msgid "FATAL: TFTP Backup Path is not set, is not a directory, or is inside the Cacti directory"
 msgstr "NGHIÊM TRỌNG: Đường dẫn sao lưu TFTP chưa được thiết lập hoặc không phải là một thư mục"
 
 #: includes/functions.php
@@ -842,8 +878,14 @@ msgid "STATS: "
 msgstr "THỐNG KÊ: "
 
 #: includes/functions.php
-msgid "ERROR: Backup Path is not set or is not a directory"
+#, fuzzy
+#| msgid "ERROR: Backup Path is not set or is not a directory"
+msgid "ERROR: Backup Path is not set, is not a directory, or is inside the Cacti directory"
 msgstr "LỖI: Đường dẫn sao lưu chưa được thiết lập hoặc không phải là một thư mục"
+
+#: includes/functions.php
+msgid "ERROR: Archive Path is not set, not an absolute path, not a directory, or inside the Cacti directory; skipping retention"
+msgstr ""
 
 #: includes/functions.php
 #, php-format
@@ -852,13 +894,18 @@ msgstr "CẢNH BÁO: Thời gian lưu giữ '%s' không hợp lệ, mặc địn
 
 #: includes/functions.php
 #, php-format
-msgid "STATS: Backup now running since %s"
-msgstr "THỐNG KÊ: Tác vụ sao lưu đang chạy từ %s"
+msgid "WARNING: Backup id %s is not inside the Archive Path; its file was not removed"
+msgstr ""
 
 #: includes/functions.php
 #, php-format
 msgid "WARN: Backup already running since %s"
 msgstr "CẢNH BÁO: Quá trình sao lưu đã chạy từ %s"
+
+#: includes/functions.php
+#, php-format
+msgid "STATS: Backup now running since %s"
+msgstr "THỐNG KÊ: Tác vụ sao lưu đang chạy từ %s"
 
 #: includes/functions.php
 #, php-format
@@ -891,6 +938,10 @@ msgid "Redaction block on line %d of the new backup never closed; following line
 msgstr "Khối che giấu thông tin ở dòng %d của bản sao lưu mới chưa được đóng; các dòng tiếp theo đã bị ẩn."
 
 #: includes/functions.php
+msgid "ERROR: The Archive Path is not set, not an absolute path, not a directory, or inside the Cacti directory"
+msgstr ""
+
+#: includes/functions.php
 #, php-format
 msgid "ERROR: The hostname of Device '%s' is not valid as a backup file name; edit the Device and use only hostname or IP address characters"
 msgstr "LỖI: Tên máy chủ của Thiết bị '%s' không hợp lệ để làm tên tệp sao lưu; hãy chỉnh sửa Thiết bị và chỉ sử dụng các ký tự tên máy chủ hoặc địa chỉ IP"
@@ -902,12 +953,18 @@ msgstr "LỖI: Chưa đặt máy chủ TFTP cho Thiết bị '%s'; hãy đặt M
 
 #: includes/functions.php
 #, php-format
+msgid "NOTICE: The login for Device '%s' was sent over unencrypted Telnet"
+msgstr ""
+
+#: includes/functions.php
+#, php-format
 msgid "ERROR: SSH host key verification failed for Device '%s'; refusing to send credentials or fall back to Telnet"
 msgstr "LỖI: Xác minh khóa máy chủ SSH thất bại cho Thiết bị '%s'; từ chối gửi thông tin xác thực hoặc chuyển dự phòng sang Telnet"
 
 #: includes/functions.php
-#, php-format
-msgid "ERROR: SSH connection failed for Device '%s'; Telnet fallback is disabled while SSH host key verification is enabled"
+#, fuzzy, php-format
+#| msgid "ERROR: SSH connection failed for Device '%s'; Telnet fallback is disabled while SSH host key verification is enabled"
+msgid "ERROR: SSH connection failed for Device '%s'; it is not retried over Telnet unless 'Allow Telnet Fallback' is checked and 'Verify SSH Host Keys' is unchecked"
 msgstr "LỖI: Kết nối SSH thất bại cho Thiết bị '%s'; dự phòng Telnet bị tắt khi xác minh khóa máy chủ SSH được bật"
 
 #: includes/functions.php
@@ -930,13 +987,13 @@ msgid "The selected %s is not valid; no devices were changed."
 msgstr "%s đã chọn không hợp lệ; không có thiết bị nào được thay đổi."
 
 #: includes/functions.php
-msgid "File path validation failed"
-msgstr "Xác thực đường dẫn tệp thất bại"
-
-#: includes/functions.php
 #, php-format
 msgid "File '%s' failed to load"
 msgstr "Không thể tải tệp '%s'"
+
+#: includes/functions.php
+msgid "File path validation failed"
+msgstr "Xác thực đường dẫn tệp thất bại"
 
 #: includes/functions.php
 #, php-format
@@ -1120,6 +1177,10 @@ msgid "Return"
 msgstr "Quay lại"
 
 #: router-accounts.php
+msgid "The credentials were not saved: $routerconfigs_secret_key is set in include/config.php, but it is shorter than 16 characters or the PHP sodium extension is not available."
+msgstr ""
+
+#: router-accounts.php
 #, php-format
 msgid "Account: [edit: %s]"
 msgstr "Tài khoản: [chỉnh sửa: %s]"
@@ -1277,6 +1338,28 @@ msgstr "Không có thay đổi nào"
 msgid "Error, you must have backups for each device."
 msgstr "Lỗi, bạn phải có bản sao lưu cho mỗi thiết bị."
 
+#: router-compare.php
+#, php-format
+msgid "Unable to find backup id %s"
+msgstr ""
+
+#: router-compare.php
+#, fuzzy, php-format
+#| msgid "File path validation failed"
+msgid "File path validation failed for backup id %s"
+msgstr "Xác thực đường dẫn tệp thất bại"
+
+#: router-compare.php
+#, php-format
+msgid "File '%s' (%s) missing"
+msgstr ""
+
+#: router-compare.php
+#, fuzzy, php-format
+#| msgid "File '%s' failed to load"
+msgid "File '%s' (%s) failed to load"
+msgstr "Không thể tải tệp '%s'"
+
 #: router-devices.php
 #, php-format
 msgid "Debug for %s (%s)<br><br>"
@@ -1356,6 +1439,10 @@ msgstr "Bạn phải chọn ít nhất một thiết bị định tuyến."
 #: router-devices.php
 msgid "The Hostname is not valid. Use only letters, digits, spaces and the characters . - _ : and do not use path separators or \"..\"."
 msgstr "Tên máy chủ không hợp lệ. Chỉ sử dụng chữ cái, chữ số, khoảng trắng và các ký tự . - _ : và không sử dụng dấu phân cách đường dẫn hoặc \"..\"."
+
+#: router-devices.php
+msgid "The IP Address is required, and it and the TFTP Server must be a host name or IP address without spaces."
+msgstr ""
 
 #: router-devices.php
 msgid "The selected Schedule Type or Rerun Every is not valid."
@@ -1593,6 +1680,12 @@ msgstr "RouterConfigs"
 #: setup.php
 msgid "Routers"
 msgstr "Bộ định tuyến"
+
+#~ msgid "Your Enable Password, if required."
+#~ msgstr "Mật khẩu Enable của bạn, nếu cần."
+
+#~ msgid "The path to where your Configs will be archived (moved from TFTP directory)"
+#~ msgstr "Đường dẫn đến nơi lưu trữ cấu hình của bạn (được di chuyển từ thư mục TFTP)"
 
 #, fuzzy
 #~ msgid "FATAL: TFTP Server is not set"
