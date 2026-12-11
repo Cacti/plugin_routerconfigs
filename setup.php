@@ -549,6 +549,20 @@ function routerconfigs_page_head() {
 }
 
 /**
+ * Returns Cacti's poller interval in seconds, or 300 when the setting is
+ * unset or invalid; read_config_option() returns false or '' for an unset
+ * value, which must not stop scheduled backups. Called from
+ * routerconfigs_poller_bottom().
+ *
+ * @return int The poller interval in seconds.
+ */
+function routerconfigs_poller_interval() {
+	$poller_interval = (int) read_config_option('poller_interval');
+
+	return $poller_interval > 0 ? $poller_interval : 300;
+}
+
+/**
  * Launches a background router-download.php process to run scheduled
  * device backups, once per poller interval near the top of each hour's
  * cycle, adding '--retry' outside the configured daily retry hour so
@@ -569,11 +583,7 @@ function routerconfigs_poller_bottom() {
 	$s = date('i', time()) * 60;
 
 	// Check for the polling interval, only valid with the Multipoller patch
-	$poller_interval = (int) read_config_option('poller_interval');
-
-	if ($poller_interval <= 0) {
-		$poller_interval = 300;
-	}
+	$poller_interval = routerconfigs_poller_interval();
 
 	if ($s < $poller_interval) {
 		$command_string = trim(read_config_option('path_php_binary'));
