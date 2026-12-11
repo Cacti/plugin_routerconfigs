@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Cacti\n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-11-13 14:35-0500\n"
+"POT-Creation-Date: 2026-12-10 18:55-0500\n"
 "PO-Revision-Date: 2026-11-26 18:57+0000\n"
 "Last-Translator: Thomas Vincent <thomasvincent@gmail.com>\n"
 "Language-Team: Bosnian <developers@cacti.net>\n"
@@ -245,8 +245,18 @@ msgid "Enable Password"
 msgstr "Enable lozinka"
 
 #: includes/arrays.php
-msgid "Your Enable Password, if required."
-msgstr "Vaša Enable lozinka, ako je potrebna."
+msgid "Your Enable Password, if required. When editing an account, leave it blank to keep the saved Enable Password."
+msgstr ""
+
+#: includes/arrays.php
+#, fuzzy
+#| msgid "Enable Password"
+msgid "Clear Enable Password"
+msgstr "Enable lozinka"
+
+#: includes/arrays.php
+msgid "Check this box to remove the saved Enable Password from this account."
+msgstr ""
 
 #: includes/arrays.php
 msgid "Enable Device"
@@ -645,6 +655,14 @@ msgid "Record each device's SSH host key on first connect and refuse to send cre
 msgstr "Zabilježi SSH ključ hosta svakog uređaja pri prvom povezivanju i odbij slanje podataka za prijavu ako se kasnije promijeni. SSH/Telnet režim se neće vratiti na Telnet dok je provjera omogućena. Nakon opravdane promjene ključa, upotrijebite radnju uređaja za brisanje sačuvanog ključa hosta."
 
 #: includes/arrays.php
+msgid "Allow Telnet Fallback"
+msgstr ""
+
+#: includes/arrays.php
+msgid "When checked, a device using the SSH/Telnet connection type that cannot be reached over SSH is retried over Telnet, which sends the login and enable passwords unencrypted. Ignored while Verify SSH Host Keys is checked. Devices set to Telnet always use Telnet."
+msgstr ""
+
+#: includes/arrays.php
 msgid "TFTP Server IP"
 msgstr "IP TFTP servera"
 
@@ -657,7 +675,9 @@ msgid "TFTP Backup Directory Path"
 msgstr "Putanja direktorija za TFTP sigurnosne kopije"
 
 #: includes/arrays.php
-msgid "The path to where your Configs will be backed up, it must be the path that the local TFTP Server writes to."
+#, fuzzy
+#| msgid "The path to where your Configs will be backed up, it must be the path that the local TFTP Server writes to."
+msgid "The path to where your Configs will be backed up, it must be the path that the local TFTP Server writes to. It must be outside the Cacti directory, so the web server never serves it."
 msgstr "Putanja na koju će se praviti sigurnosne kopije vaših konfiguracija, to mora biti putanja u koju lokalni TFTP server upisuje."
 
 #: includes/arrays.php
@@ -665,8 +685,10 @@ msgid "Archive Directory Path"
 msgstr "Putanja direktorija arhive"
 
 #: includes/arrays.php
-msgid "The path to where your Configs will be archived (moved from TFTP directory)"
-msgstr "Putanja na koju će vaše konfiguracije biti arhivirane (premještene iz TFTP direktorija)"
+#, fuzzy
+#| msgid "The path to where your Configs will be backed up, it must be the path that the local TFTP Server writes to."
+msgid "The path to where your Configs will be archived (moved from TFTP directory). It must be an absolute path outside the Cacti directory, so the web server never serves it."
+msgstr "Putanja na koju će se praviti sigurnosne kopije vaših konfiguracija, to mora biti putanja u koju lokalni TFTP server upisuje."
 
 #: includes/arrays.php
 msgid "Email Options"
@@ -784,7 +806,9 @@ msgid "NOTICE: Starting automatic backup"
 msgstr "OBAVJEŠTENJE: Pokretanje automatske sigurnosne kopije"
 
 #: includes/functions.php
-msgid "FATAL: TFTP Backup Path is not set or is not a directory"
+#, fuzzy
+#| msgid "FATAL: TFTP Backup Path is not set or is not a directory"
+msgid "FATAL: TFTP Backup Path is not set, is not a directory, or is inside the Cacti directory"
 msgstr "FATALNO: Putanja za TFTP sigurnosne kopije nije postavljena ili nije direktorij"
 
 #: includes/functions.php
@@ -852,8 +876,14 @@ msgid "STATS: "
 msgstr "STATISTIKA: "
 
 #: includes/functions.php
-msgid "ERROR: Backup Path is not set or is not a directory"
+#, fuzzy
+#| msgid "ERROR: Backup Path is not set or is not a directory"
+msgid "ERROR: Backup Path is not set, is not a directory, or is inside the Cacti directory"
 msgstr "GREŠKA: Putanja za sigurnosne kopije nije postavljena ili nije direktorij"
+
+#: includes/functions.php
+msgid "ERROR: Archive Path is not set, not an absolute path, not a directory, or inside the Cacti directory; skipping retention"
+msgstr ""
 
 #: includes/functions.php
 #, php-format
@@ -862,13 +892,18 @@ msgstr "UPOZORENJE: Period čuvanja '%s' nije važeći, podrazumijevano se posta
 
 #: includes/functions.php
 #, php-format
-msgid "STATS: Backup now running since %s"
-msgstr "STATISTIKA: Sigurnosno kopiranje se sada izvodi od %s"
+msgid "WARNING: Backup id %s is not inside the Archive Path; its file was not removed"
+msgstr ""
 
 #: includes/functions.php
 #, php-format
 msgid "WARN: Backup already running since %s"
 msgstr "UPOZORENJE: Sigurnosno kopiranje se već izvodi od %s"
+
+#: includes/functions.php
+#, php-format
+msgid "STATS: Backup now running since %s"
+msgstr "STATISTIKA: Sigurnosno kopiranje se sada izvodi od %s"
 
 #: includes/functions.php
 #, php-format
@@ -901,6 +936,10 @@ msgid "Redaction block on line %d of the new backup never closed; following line
 msgstr "Blok za redakciju na liniji %d nove sigurnosne kopije nikada nije zatvoren; sljedeće linije su skrivene."
 
 #: includes/functions.php
+msgid "ERROR: The Archive Path is not set, not an absolute path, not a directory, or inside the Cacti directory"
+msgstr ""
+
+#: includes/functions.php
 #, php-format
 msgid "ERROR: The hostname of Device '%s' is not valid as a backup file name; edit the Device and use only hostname or IP address characters"
 msgstr "GREŠKA: Naziv hosta uređaja '%s' nije važeći kao naziv datoteke sigurnosne kopije; uredite uređaj i koristite samo znakove naziva hosta ili IP adrese"
@@ -912,12 +951,18 @@ msgstr "GREŠKA: TFTP server nije postavljen za uređaj '%s'; postavite TFTP ser
 
 #: includes/functions.php
 #, php-format
+msgid "NOTICE: The login for Device '%s' was sent over unencrypted Telnet"
+msgstr ""
+
+#: includes/functions.php
+#, php-format
 msgid "ERROR: SSH host key verification failed for Device '%s'; refusing to send credentials or fall back to Telnet"
 msgstr "GREŠKA: Provjera SSH ključa hosta nije uspjela za uređaj '%s'; odbijeno slanje akreditiva ili prelazak na Telnet"
 
 #: includes/functions.php
-#, php-format
-msgid "ERROR: SSH connection failed for Device '%s'; Telnet fallback is disabled while SSH host key verification is enabled"
+#, fuzzy, php-format
+#| msgid "ERROR: SSH connection failed for Device '%s'; Telnet fallback is disabled while SSH host key verification is enabled"
+msgid "ERROR: SSH connection failed for Device '%s'; it is not retried over Telnet unless 'Allow Telnet Fallback' is checked and 'Verify SSH Host Keys' is unchecked"
 msgstr "GREŠKA: SSH veza nije uspjela za uređaj '%s'; prelazak na Telnet je onemogućen dok je uključena provjera SSH ključa hosta"
 
 #: includes/functions.php
@@ -940,13 +985,13 @@ msgid "The selected %s is not valid; no devices were changed."
 msgstr "Odabrani %s nije važeći; nijedan uređaj nije izmijenjen."
 
 #: includes/functions.php
-msgid "File path validation failed"
-msgstr "Provjera valjanosti putanje datoteke nije uspjela"
-
-#: includes/functions.php
 #, php-format
 msgid "File '%s' failed to load"
 msgstr "Učitavanje datoteke '%s' nije uspjelo"
+
+#: includes/functions.php
+msgid "File path validation failed"
+msgstr "Provjera valjanosti putanje datoteke nije uspjela"
 
 #: includes/functions.php
 #, php-format
@@ -1130,6 +1175,10 @@ msgid "Return"
 msgstr "Povratak"
 
 #: router-accounts.php
+msgid "The credentials were not saved: $routerconfigs_secret_key is set in include/config.php, but it is shorter than 16 characters or the PHP sodium extension is not available."
+msgstr ""
+
+#: router-accounts.php
 #, php-format
 msgid "Account: [edit: %s]"
 msgstr "Račun: [uredi: %s]"
@@ -1287,6 +1336,28 @@ msgstr "Nema promjena"
 msgid "Error, you must have backups for each device."
 msgstr "Greška, morate imati sigurnosne kopije za svaki uređaj."
 
+#: router-compare.php
+#, php-format
+msgid "Unable to find backup id %s"
+msgstr ""
+
+#: router-compare.php
+#, fuzzy, php-format
+#| msgid "File path validation failed"
+msgid "File path validation failed for backup id %s"
+msgstr "Provjera valjanosti putanje datoteke nije uspjela"
+
+#: router-compare.php
+#, php-format
+msgid "File '%s' (%s) missing"
+msgstr ""
+
+#: router-compare.php
+#, fuzzy, php-format
+#| msgid "File '%s' failed to load"
+msgid "File '%s' (%s) failed to load"
+msgstr "Učitavanje datoteke '%s' nije uspjelo"
+
 #: router-devices.php
 #, php-format
 msgid "Debug for %s (%s)<br><br>"
@@ -1366,6 +1437,10 @@ msgstr "Morate odabrati barem jedan ruter uređaj."
 #: router-devices.php
 msgid "The Hostname is not valid. Use only letters, digits, spaces and the characters . - _ : and do not use path separators or \"..\"."
 msgstr "Naziv hosta nije važeći. Koristite samo slova, cifre, razmake i znakove . - _ : te nemojte koristiti separatore putanje ili \"..\"."
+
+#: router-devices.php
+msgid "The IP Address is required, and it and the TFTP Server must be a host name or IP address without spaces."
+msgstr ""
 
 #: router-devices.php
 msgid "The selected Schedule Type or Rerun Every is not valid."
@@ -1603,3 +1678,9 @@ msgstr "RouterConfigs"
 #: setup.php
 msgid "Routers"
 msgstr "Ruteri"
+
+#~ msgid "Your Enable Password, if required."
+#~ msgstr "Vaša Enable lozinka, ako je potrebna."
+
+#~ msgid "The path to where your Configs will be archived (moved from TFTP directory)"
+#~ msgstr "Putanja na koju će vaše konfiguracije biti arhivirane (premještene iz TFTP direktorija)"
