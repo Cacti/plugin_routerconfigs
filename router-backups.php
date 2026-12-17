@@ -259,7 +259,7 @@ function show_devices() {
 					</td>
 					<td>
 						<select id='rows'>
-							<option value='-1'<?php print (get_request_var('rows') == '-1' ? ' selected>' : '>') . __('Default'); ?></option>
+							<option value='-1'<?php print (get_request_var('rows') == '-1' ? ' selected>' : '>') . __('Default', 'routerconfigs'); ?></option>
 							<?php
 	if (cacti_sizeof($item_rows)) {
 		foreach ($item_rows as $key => $value) {
@@ -331,7 +331,7 @@ function show_devices() {
 			'tip'     => __('The last person to change the configuration of the device', 'routerconfigs')
 		],
 		'filename' => [
-			'display' => __('Filename'),
+			'display' => __('Filename', 'routerconfigs'),
 			'align'   => 'left',
 			'sort'    => 'ASC',
 			'tip'     => __('The filename of the stored device backups', 'routerconfigs')
