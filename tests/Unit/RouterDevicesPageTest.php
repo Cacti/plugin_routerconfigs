@@ -159,6 +159,36 @@ describe('device list connect links', function () {
 			->toContain('href="ssh://192.0.2.9"')
 			->toContain('href="telnet://192.0.2.9"');
 	})->covers('show_devices');
+
+	it('URL-encodes the address in the traceroute link', function (string $address, string $query) {
+		global $config;
+
+		// The link is drawn only when the traceroute plugin is installed.
+		$base   = $config['base_path'];
+		$plugin = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'routerconfigs-traceroute-' . getmypid();
+
+		mkdir($plugin . '/plugins/traceroute', 0777, true);
+		touch($plugin . '/plugins/traceroute/tracenow.php');
+
+		$config['base_path'] = $plugin;
+
+		try {
+			$html = rc_devices_list(['ipaddress' => $address]);
+		} finally {
+			$config['base_path'] = $base;
+
+			unlink($plugin . '/plugins/traceroute/tracenow.php');
+			rmdir($plugin . '/plugins/traceroute');
+			rmdir($plugin . '/plugins');
+			rmdir($plugin);
+		}
+
+		expect($html)->toContain('href="' . html_escape($config['url_path'] . 'plugins/traceroute/tracenow.php?ip=' . $query) . '"');
+	})->with([
+		'plain address'   => ['192.0.2.9', '192.0.2.9'],
+		'query delimiter' => ['192.0.2.9&action=x#y', '192.0.2.9%26action%3Dx%23y'],
+		'space'           => ['edge rtr', 'edge%20rtr'],
+	])->covers('show_devices');
 });
 
 describe('device list backup state', function () {
