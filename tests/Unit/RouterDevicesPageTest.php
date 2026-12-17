@@ -195,7 +195,7 @@ describe('device list connect links', function () {
 	})->with([
 		'plain address'   => ['192.0.2.9', '192.0.2.9'],
 		'query delimiter' => ['192.0.2.9&action=x#y', '192.0.2.9%26action%3Dx%23y'],
-		'space'           => ['edge rtr', 'edge%20rtr'],
+		'space'           => ['edge rtr', 'edge+rtr'],
 	])->covers('show_devices');
 });
 
@@ -248,12 +248,13 @@ describe('device list backup state', function () {
 
 		rc_page_capture('show_devices');
 
-		// Per row: actions, hostname, id, enabled, then the backup state.
+		// Per row (ended by form_end_row): actions, hostname, id, enabled, then
+		// the backup state.
 		$states = [];
 		$cell   = 0;
 
 		foreach ($GLOBALS['__test_page_calls'] as $call) {
-			if ($call['fn'] === 'form_alternate_row') {
+			if ($call['fn'] === 'form_end_row') {
 				$cell = 0;
 			} elseif ($call['fn'] === 'form_selectable_cell' && $cell++ === 4) {
 				$states[] = $call['args'][0];

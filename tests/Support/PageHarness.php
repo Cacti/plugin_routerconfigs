@@ -92,6 +92,11 @@ function rc_page_include(string $page, string $action): void {
 
 	chdir($sandbox . '/plugins/routerconfigs');
 
+	// The pages redirect and exit on a state-changing action unless it is a
+	// POST, so include them as one.
+	$method                    = $_SERVER['REQUEST_METHOD'] ?? null;
+	$_SERVER['REQUEST_METHOD'] = 'POST';
+
 	ob_start();
 
 	try {
@@ -99,6 +104,12 @@ function rc_page_include(string $page, string $action): void {
 	} finally {
 		ob_end_clean();
 		chdir($cwd);
+
+		if ($method === null) {
+			unset($_SERVER['REQUEST_METHOD']);
+		} else {
+			$_SERVER['REQUEST_METHOD'] = $method;
+		}
 
 		$GLOBALS['__stub_overrides'] = $overrides;
 		$GLOBALS['__test_page_calls'] = [];
