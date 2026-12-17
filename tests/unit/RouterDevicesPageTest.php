@@ -146,13 +146,18 @@ describe('device list connect links', function () {
 		return rc_page_capture('show_devices');
 	}
 
-	it('escapes the address in the SSH and Telnet links', function () {
-		$html = rc_devices_list(['ipaddress' => '192.0.2.9"><b>x</b>']);
+	it('encodes the address in the SSH and Telnet links', function (string $address) {
+		$html = rc_devices_list(['ipaddress' => $address]);
 
-		expect($html)->toContainEscaped('192.0.2.9"><b>x</b>')
-			->and($html)->toContain('href="' . html_escape('ssh://192.0.2.9"><b>x</b>') . '"')
-			->and($html)->toContain('href="' . html_escape('telnet://192.0.2.9"><b>x</b>') . '"');
-	})->covers('show_devices');
+		expect($html)->not->toContain('ssh://' . html_escape($address))
+			->not->toContain('telnet://' . html_escape($address))
+			->and($html)->toContain('href="' . html_escape('ssh://' . rawurlencode($address)) . '"')
+			->and($html)->toContain('href="' . html_escape('telnet://' . rawurlencode($address)) . '"');
+	})->with([
+		'markup'          => ['192.0.2.9"><b>x</b>'],
+		'user part'       => ['admin@192.0.2.9'],
+		'fragment marker' => ['192.0.2.9#x'],
+	])->covers('show_devices');
 
 	it('links a plain address unchanged', function () {
 		expect(rc_devices_list([]))
@@ -167,7 +172,10 @@ describe('device list connect links', function () {
 		$base   = $config['base_path'];
 		$plugin = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'routerconfigs-traceroute-' . getmypid();
 
-		mkdir($plugin . '/plugins/traceroute', 0777, true);
+		if (!is_dir($plugin . '/plugins/traceroute')) {
+			mkdir($plugin . '/plugins/traceroute', 0777, true);
+		}
+
 		touch($plugin . '/plugins/traceroute/tracenow.php');
 
 		$config['base_path'] = $plugin;
