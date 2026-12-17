@@ -160,3 +160,90 @@ describe('device list connect links', function () {
 			->toContain('href="telnet://192.0.2.9"');
 	})->covers('show_devices');
 });
+
+describe('device list backup state', function () {
+	/**
+	 * Render the device list with one row per last backup time and return
+	 * each row's Last Backup state cell.
+	 *
+	 * @param array<int, int> $lastbackups Last backup timestamps, 0 for never.
+	 *
+	 * @return array<int, string>
+	 */
+	function rc_devices_states(array $lastbackups): array {
+		$rows = [];
+
+		foreach ($lastbackups as $index => $lastbackup) {
+			$rows[] = [
+				'id'           => $index + 1,
+				'enabled'      => 'on',
+				'ipaddress'    => '192.0.2.9',
+				'tftpserver'   => '',
+				'hostname'     => 'edge-rtr',
+				'directory'    => 'edge',
+				'account'      => 1,
+				'lastchange'   => 0,
+				'device'       => 0,
+				'lastuser'     => '',
+				'schedule'     => 1,
+				'sched_type'   => 1,
+				'recur_every'  => 1,
+				'lasterror'    => '',
+				'lastbackup'   => $lastbackup,
+				'nextbackup'   => 0,
+				'lastattempt'  => 0,
+				'nextattempt'  => 0,
+				'devicetype'   => '',
+				'devicetypeid' => 0,
+				'connecttype'  => 'both',
+			];
+		}
+
+		$GLOBALS['__stub_overrides']['get_request_var'] = fn ($name) => match ($name) {
+			'rows', 'account', 'devicetype' => '-1',
+			'page'                          => '1',
+			default                         => '',
+		};
+		$GLOBALS['__stub_overrides']['read_config_option']      = fn ($name, $force = false) => $name === 'num_rows_table' ? '30' : '';
+		$GLOBALS['__stub_overrides']['db_fetch_assoc_prepared'] = fn ($sql, $params) => str_contains($sql, 'FROM plugin_routerconfigs_devices rc_d') ? $rows : [];
+		$GLOBALS['__stub_overrides']['db_fetch_cell_prepared']  = fn ($sql, $params) => '1';
+
+		rc_page_capture('show_devices');
+
+		// Per row: actions, hostname, id, enabled, then the backup state.
+		$states = [];
+		$cell   = 0;
+
+		foreach ($GLOBALS['__test_page_calls'] as $call) {
+			if ($call['fn'] === 'form_alternate_row') {
+				$cell = 0;
+			} elseif ($call['fn'] === 'form_selectable_cell' && $cell++ === 4) {
+				$states[] = $call['args'][0];
+			}
+		}
+
+		return $states;
+	}
+
+	it('labels every backup age with well-formed markup', function () {
+		// One backup per day over the past 400 days reaches every age band
+		// (today, yesterday, this week, this month, within a year), plus a
+		// very old backup and a device that never backed up. This Month is
+		// empty when the week began before the 1st, so expect 6 or 7 labels.
+		$lastbackups = [mktime(0, 0, 0, 1, 1, 2001), 0];
+
+		for ($day = 0; $day <= 400; $day++) {
+			$lastbackups[] = time() - $day * 86400;
+		}
+
+		$states = array_values(array_unique(rc_devices_states($lastbackups)));
+
+		expect(count($states))->toBeGreaterThanOrEqual(6);
+
+		foreach ($states as $state) {
+			$document = new DOMDocument();
+
+			expect(@$document->loadXML('<td>' . $state . '</td>'))->toBeTrue("Malformed state label: $state");
+		}
+	})->covers('show_devices');
+});
