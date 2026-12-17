@@ -85,7 +85,10 @@ function rc_page_include(string $page, string $action): void {
 	$overrides = $GLOBALS['__stub_overrides'];
 	$cwd       = getcwd();
 
-	$GLOBALS['__stub_overrides']['get_request_var'] = fn ($name) => $name === 'action' ? $action : '';
+	$request = $overrides['get_request_var'] ?? fn ($name) => '';
+
+	// Any other request value the caller stubbed keeps its stubbed value.
+	$GLOBALS['__stub_overrides']['get_request_var'] = fn ($name) => $name === 'action' ? $action : $request($name);
 
 	chdir($sandbox . '/plugins/routerconfigs');
 
