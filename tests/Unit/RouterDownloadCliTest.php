@@ -30,6 +30,7 @@ function rc_download_cli(array $args): array {
 		mkdir($sandbox . '/include', 0777, true);
 		symlink($plugin . '/includes', $copy . '/includes');
 		symlink($plugin . '/classes', $copy . '/classes');
+		symlink($plugin . '/INFO', $copy . '/INFO');
 	}
 
 	file_put_contents($sandbox . '/include/global.php', '<?php require ' . var_export($plugin . '/tests/bootstrap-unit.php', true) . ";\n");
@@ -50,7 +51,7 @@ function rc_download_cli(array $args): array {
 afterAll(function () {
 	$sandbox = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'routerconfigs-download-sandbox-' . getmypid();
 
-	foreach (['plugins/routerconfigs/includes', 'plugins/routerconfigs/classes', 'plugins/routerconfigs/router-download.php', 'include/global.php'] as $file) {
+	foreach (['plugins/routerconfigs/includes', 'plugins/routerconfigs/classes', 'plugins/routerconfigs/INFO', 'plugins/routerconfigs/router-download.php', 'include/global.php'] as $file) {
 		@unlink($sandbox . '/' . $file);
 	}
 
@@ -82,5 +83,43 @@ describe('router-download.php --quiet', function () {
 	})->with([
 		'long option'  => [['--quiet', '--devices=abc'], 2],
 		'short option' => [['-q', 'bogus'], 1],
+	]);
+});
+
+describe('router-download.php listed options', function () {
+	beforeEach(function () {
+		$this->version = 'Router Configs Backup Utility, Version ' . parse_ini_file(__DIR__ . '/../../INFO', true)['info']['version'];
+	});
+
+	it('prints the version and exits normally', function (string $option) {
+		$result = rc_download_cli([$option]);
+
+		expect($result['output'])->toBe($this->version)
+			->and($result['status'])->toBe(0);
+	})->with(['-V', '-v', '--version']);
+
+	it('prints the usage and exits normally for --help', function () {
+		$result = rc_download_cli(['--help']);
+
+		expect($result['output'])->toStartWith($this->version . "\n")
+			->toContain('usage: router-download.php')
+			->toContain('--devices=N[,N...]')
+			->toContain('--simulate-schedule')
+			->and($result['status'])->toBe(0);
+	});
+
+	// -H reaches the device id check. The flags are shown only to be accepted:
+	// what they set is used after the arguments, by the backup itself.
+	it('accepts the upper-case short options as their lower-case forms', function (array $args, string $message, int $status) {
+		$result = rc_download_cli($args);
+
+		expect($result['output'])->toBe($message)
+			->and($result['status'])->toBe($status);
+	})->with([
+		'-H takes a device'  => [['-H', 'abc'], 'ERROR: Argument is not numeric (abc)', 2],
+		'-D is a flag'       => [['-D', 'bogus'], 'ERROR: Invalid Argument (bogus)', 1],
+		'-B is a flag'       => [['-B', 'bogus'], 'ERROR: Invalid Argument (bogus)', 1],
+		'-R is a flag'       => [['-R', 'bogus'], 'ERROR: Invalid Argument (bogus)', 1],
+		'-F is a flag'       => [['-F', 'bogus'], 'ERROR: Invalid Argument (bogus)', 1],
 	]);
 });
