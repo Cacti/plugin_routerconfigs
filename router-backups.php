@@ -122,20 +122,12 @@ function backups_validate_vars() {
  *
  * @return void Outputs the list page HTML directly.
  *
- * @global mixed $action     Reserved/declared for parity with other
- *                           functions in this file; not used directly
- *                           here.
- * @global mixed $device     Reserved/declared for parity with other
- *                           functions in this file; not used directly
- *                           here.
- * @global array $config     Cacti global configuration array (declared
- *                           but not directly used here).
  * @global array $item_rows  Rows-per-page options offered by Cacti
  *                           core, used to populate the 'rows' select
  *                           list.
  */
 function show_devices() {
-	global $action, $device, $config, $item_rows;
+	global $item_rows;
 
 	backups_validate_vars();
 

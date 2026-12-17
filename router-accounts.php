@@ -101,12 +101,9 @@ switch (get_request_var('action')) {
  * @global array $rc_account_actions Map of bulk-action ids to their
  *                                   display labels, used for the
  *                                   confirmation dialog title.
- * @global array $config             Cacti global configuration array
- *                                   (declared but not directly used
- *                                   here).
  */
 function actions_accounts() {
-	global $rc_account_actions, $config;
+	global $rc_account_actions;
 
 	if (isset_request_var('selected_items')) {
 		$selected_items = sanitize_unserialize_selected_items(get_nfilter_request_var('selected_items'));
@@ -312,28 +309,12 @@ function edit_accounts() {
  *
  * @return void Outputs the list page HTML directly.
  *
- * @global mixed $host               Reserved/declared for parity with
- *                                   other functions in this file; not
- *                                   used directly here.
- * @global mixed $username            Reserved/declared for parity with
- *                                   other functions in this file; not
- *                                   used directly here.
- * @global mixed $password            Reserved/declared for parity with
- *                                   other functions in this file; not
- *                                   used directly here.
- * @global mixed $command             Reserved/declared for parity with
- *                                   other functions in this file; not
- *                                   used directly here.
- * @global array $config              Cacti global configuration array
- *                                   (declared but not directly used
- *                                   here).
  * @global array $rc_account_actions  Map of bulk-action ids to their
  *                                   display labels, used to populate
  *                                   the actions dropdown.
  */
 function show_accounts() {
-	global $host, $username, $password, $command;
-	global $config, $rc_account_actions;
+	global $rc_account_actions;
 
 	get_filter_request_var('page');
 	load_current_session_value('page', 'sess_wmi_accounts_current_page', '1');
