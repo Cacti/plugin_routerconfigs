@@ -7,8 +7,8 @@
 
 /*
  * router-download.php reports bad command-line arguments through
- * routerconfigs_fail(), which reads the global $quiet that nothing on the
- * command line sets. The script runs in a child process from a throwaway
+ * routerconfigs_fail(), which prints nothing when -q/--quiet came first on
+ * the command line. The script runs in a child process from a throwaway
  * Cacti root whose include/global.php loads only this suite's stubs, so it
  * exits before any device or database is touched.
  */
@@ -70,5 +70,17 @@ describe('router-download.php argument errors', function () {
 	})->with([
 		'unknown argument'   => [['bogus'], 'ERROR: Invalid Argument (bogus)', 1],
 		'non-numeric device' => [['--devices=abc'], 'ERROR: Argument is not numeric (abc)', 2],
+	]);
+});
+
+describe('router-download.php --quiet', function () {
+	it('exits with the error code without printing the message', function (array $args, int $status) {
+		$result = rc_download_cli($args);
+
+		expect($result['output'])->toBe('')
+			->and($result['status'])->toBe($status);
+	})->with([
+		'long option'  => [['--quiet', '--devices=abc'], 2],
+		'short option' => [['-q', 'bogus'], 1],
 	]);
 });
