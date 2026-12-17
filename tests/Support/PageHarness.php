@@ -139,13 +139,16 @@ function rc_page_capture(callable $fn): string {
  * "Is escaped": the raw marker never reaches the page, and its
  * html_escape()d form does.
  */
-expect()->extend('toContainEscaped', function (string $marker) {
-	expect($this->value)
-		->not->toContain($marker)
-		->toContain(html_escape($marker));
+// Child processes that load this file to run a page have no Pest.
+if (function_exists('expect')) {
+	expect()->extend('toContainEscaped', function (string $marker) {
+		expect($this->value)
+			->not->toContain($marker)
+			->toContain(html_escape($marker));
 
-	return $this;
-});
+		return $this;
+	});
+}
 
 // Helpers whose output no test inspects: record the call only.
 if (!function_exists('set_default_action')) {
