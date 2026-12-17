@@ -190,15 +190,53 @@ it('falls back to a host_<id> name when description and hostname are both empty'
 	$GLOBALS['__stub_overrides']['db_fetch_row_prepared'] = fn ($sql, $params) =>
 		['id' => 7, 'description' => '   ', 'hostname' => ''];
 	$GLOBALS['__stub_overrides']['db_fetch_cell_prepared'] = fn ($sql, $params) => '';
+
+	expect(plugin_routerconfigs_import_cacti_device(7))->toBeFalse();
+
+	// The empty address is refused, and the message names the device host_7.
+	expect(rc_import_inserts())->toBeEmpty();
+	expect(rc_import_messages()[0]['text'])->toContain('host_7');
+});
+
+it('refuses a Cacti hostname that is not a valid address', function (string $hostname) {
+	$GLOBALS['__stub_overrides']['db_fetch_row_prepared'] = fn ($sql, $params) =>
+		['id' => 5, 'description' => 'Core Switch', 'hostname' => $hostname];
+	$GLOBALS['__stub_overrides']['db_fetch_cell_prepared'] = fn ($sql, $params) => '';
+
+	expect(plugin_routerconfigs_import_cacti_device(5))->toBeFalse();
+	expect(rc_import_inserts())->toBeEmpty();
+
+	$messages = rc_import_messages();
+	expect($messages)->toHaveCount(1);
+	expect($messages[0]['level'])->toBe(MESSAGE_LEVEL_ERROR);
+	expect($messages[0]['text'])->toContain('Core Switch')
+		->toContain('not a valid IP address or host name');
+})->with([
+	'empty'          => [''],
+	'whitespace'     => ['sw 1'],
+	'HTML'           => ['<b>sw1'],
+]);
+
+it('escapes the refused hostname in the message', function () {
+	$GLOBALS['__stub_overrides']['db_fetch_row_prepared'] = fn ($sql, $params) =>
+		['id' => 5, 'description' => 'Core Switch', 'hostname' => '<b>sw1'];
+	$GLOBALS['__stub_overrides']['db_fetch_cell_prepared'] = fn ($sql, $params) => '';
+
+	plugin_routerconfigs_import_cacti_device(5);
+
+	expect(rc_import_messages()[0]['text'])->not->toContain('<b>')
+		->toContain('&lt;b&gt;sw1');
+});
+
+it('stores the Cacti hostname without surrounding spaces', function () {
+	$GLOBALS['__stub_overrides']['db_fetch_row_prepared'] = fn ($sql, $params) =>
+		['id' => 5, 'description' => 'Core Switch', 'hostname' => ' router5.example.net '];
+	$GLOBALS['__stub_overrides']['db_fetch_cell_prepared'] = fn ($sql, $params) => '';
 	$GLOBALS['__stub_overrides']['db_affected_rows']       = fn () => 1;
-	$GLOBALS['__stub_overrides']['db_fetch_insert_id']     = fn () => 12;
+	$GLOBALS['__stub_overrides']['db_fetch_insert_id']     = fn () => 13;
 
-	$id = plugin_routerconfigs_import_cacti_device(7);
-
-	expect($id)->toBe(12);
-
-	$inserts = rc_import_inserts();
-	expect($inserts[0]['params'][2])->toBe('host_7');
+	expect(plugin_routerconfigs_import_cacti_device(5))->toBe(13);
+	expect(rc_import_inserts()[0]['params'][3])->toBe('router5.example.net');
 });
 
 it('reports a hard failure when the insert fails and no row exists afterwards', function () {
