@@ -27,9 +27,17 @@ function rc_exit_guard_run(string $where, array $options = []): array {
 	$plugin = realpath(__DIR__ . '/../..');
 	$cacti  = dirname($plugin, 2);
 
+	// Run the Pest that runs this test: CI uses a separate harness, not
+	// Cacti's own vendor tree.
+	$pest = realpath($_SERVER['argv'][0] ?? '');
+
+	if ($pest === false || basename($pest) !== 'pest') {
+		$pest = $cacti . '/include/vendor/bin/pest';
+	}
+
 	$command = 'cd ' . escapeshellarg($cacti) . ' && RC_EXIT_GUARD_FIXTURE=' . escapeshellarg($where) . ' '
 		. escapeshellarg(PHP_BINARY) . ' -d xdebug.mode=off '
-		. escapeshellarg($cacti . '/include/vendor/bin/pest')
+		. escapeshellarg($pest)
 		. ' --colors=never --do-not-cache-result --configuration=' . escapeshellarg($plugin . '/phpunit.xml') . ' '
 		. implode('', array_map(fn ($option) => escapeshellarg($option) . ' ', $options))
 		. escapeshellarg($plugin . '/tests/Fixtures/ExitGuard/ExitGuardFixtureTest.php') . ' 2>&1';

@@ -150,9 +150,9 @@ describe('device list connect links', function () {
 		$html = rc_devices_list(['ipaddress' => $address]);
 
 		expect($html)->not->toContain('ssh://' . html_escape($address))
-			->not->toContain('telnet://' . html_escape($address))
+			->not->toContain('telnet://' . html_escape($address)) // NOSONAR - asserts the page's own Telnet link
 			->and($html)->toContain('href="' . html_escape('ssh://' . rawurlencode($address)) . '"')
-			->and($html)->toContain('href="' . html_escape('telnet://' . rawurlencode($address)) . '"');
+			->and($html)->toContain('href="' . html_escape('telnet://' . rawurlencode($address)) . '"'); // NOSONAR - asserts the page's own Telnet link
 	})->with([
 		'markup'          => ['192.0.2.9"><b>x</b>'],
 		'user part'       => ['admin@192.0.2.9'],
