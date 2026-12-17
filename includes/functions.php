@@ -1117,14 +1117,16 @@ function plugin_routerconfigs_tftp_missing($device, $devicetype) {
  * Import (add) a Cacti device into RouterConfigs for backup, modelling the new
  * RouterConfigs device on the Cacti device: its description seeds the
  * RouterConfigs name and its hostname seeds the address. A device already
- * linked to the given Cacti host is rejected as a duplicate. A per-device
- * message is raised for the add, the rejection, or a lookup/save failure
- * (issue #133, closes #115).
+ * linked to the given Cacti host is rejected as a duplicate, and one whose
+ * hostname fails plugin_routerconfigs_valid_address() is not added. A
+ * per-device message is raised for the add, each rejection, or a
+ * lookup/save failure (issue #133, closes #115).
  *
  * @param int $host_id The Cacti host id to import.
  *
  * @return int|false The new RouterConfigs device id, or false when the host
- *                  was not found, is already present, or could not be saved.
+ *                  was not found, is already present, has an unusable
+ *                  address, or could not be saved.
  */
 function plugin_routerconfigs_import_cacti_device($host_id) {
 	$host = db_fetch_row_prepared('SELECT id, description, hostname
@@ -1162,6 +1164,16 @@ function plugin_routerconfigs_import_cacti_device($host_id) {
 		return false;
 	}
 
+	// The same check as a device saved from the edit form: an empty Cacti
+	// hostname would make the transports connect to 127.0.0.1.
+	$address = trim((string) $host['hostname']);
+
+	if (!plugin_routerconfigs_valid_address($address)) {
+		raise_message('rc_import_' . $host['id'], __esc('Device \'%s\' was not added to RouterConfigs: its Cacti hostname \'%s\' is not a valid IP address or host name.', $name, $address, 'routerconfigs'), MESSAGE_LEVEL_ERROR);
+
+		return false;
+	}
+
 	// A direct INSERT IGNORE rather than sql_save(): Cacti's sql_save() issues
 	// INSERT ... ON DUPLICATE KEY UPDATE, so an import that won the race after
 	// the pre-check above would overwrite that existing device's name, address
@@ -1172,7 +1184,7 @@ function plugin_routerconfigs_import_cacti_device($host_id) {
 	db_execute_prepared('INSERT IGNORE INTO plugin_routerconfigs_devices
 		(host_id, enabled, hostname, ipaddress, sched_type, recur_every)
 		VALUES (?, ?, ?, ?, ?, ?)',
-		[$host['id'], '', $name, $host['hostname'], SCHEDULE_DAILY, 1]);
+		[$host['id'], '', $name, $address, SCHEDULE_DAILY, 1]);
 
 	if (db_affected_rows() > 0) {
 		$id = db_fetch_insert_id();
@@ -2186,14 +2198,15 @@ function plugin_routerconfigs_download_config(&$device, $backuptime, $buffer_deb
 				$by_pos     = strpos($d, ' by ');
 
 				if ($change_pos !== false && $by_pos !== false) {
-					$lastchange = substr($d, $change_pos + 10, $by_pos - ($change_pos + 10));
+					$t = explode(' ', substr($d, $change_pos + 10, $by_pos - ($change_pos + 10)));
 
-					$t = explode(' ', $lastchange);
+					// Only a parsed timestamp is compared with or stored as the
+					// device's last change; other text falls back to the
+					// connection's value below.
+					$changed = isset($t[5]) ? strtotime(implode(' ', [$t[3], $t[4], $t[5], $t[0], $t[1]])) : false;
 
-					if (isset($t[5])) {
-						$t          = [$t[3], $t[4], $t[5], $t[0], $t[1]];
-						$t          = implode(' ', $t);
-						$lastchange = strtotime($t);
+					if ($changed !== false) {
+						$lastchange = $changed;
 
 						$by_suffix = substr($d, $by_pos);
 

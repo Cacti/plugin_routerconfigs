@@ -31,10 +31,7 @@ it('passes the routerconfigs text domain to every translation helper call', func
 	 * fixing a call without lowering its count here fails the test, so the
 	 * list can only shrink. Do not add entries for new code.
 	 */
-	$known = [
-		// backup list labels
-		'router-backups.php' => 2,
-	];
+	$known = [];
 
 	$found = [];
 

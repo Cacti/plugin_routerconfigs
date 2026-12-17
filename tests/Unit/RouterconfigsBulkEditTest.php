@@ -12,9 +12,11 @@
  * each device and groups identical updates.
  */
 
-beforeAll(function () {
-	require_once __DIR__ . '/../../includes/functions.php';
+// Loaded at file scope, not in beforeAll(): the datasets below use the
+// plugin's constants, and Pest builds datasets when this file is included.
+require_once __DIR__ . '/../../includes/functions.php';
 
+beforeAll(function () {
 	date_default_timezone_set('UTC');
 });
 

@@ -122,20 +122,12 @@ function backups_validate_vars() {
  *
  * @return void Outputs the list page HTML directly.
  *
- * @global mixed $action     Reserved/declared for parity with other
- *                           functions in this file; not used directly
- *                           here.
- * @global mixed $device     Reserved/declared for parity with other
- *                           functions in this file; not used directly
- *                           here.
- * @global array $config     Cacti global configuration array (declared
- *                           but not directly used here).
  * @global array $item_rows  Rows-per-page options offered by Cacti
  *                           core, used to populate the 'rows' select
  *                           list.
  */
 function show_devices() {
-	global $action, $device, $config, $item_rows;
+	global $item_rows;
 
 	backups_validate_vars();
 
@@ -259,7 +251,7 @@ function show_devices() {
 					</td>
 					<td>
 						<select id='rows'>
-							<option value='-1'<?php print (get_request_var('rows') == '-1' ? ' selected>' : '>') . __('Default'); ?></option>
+							<option value='-1'<?php print (get_request_var('rows') == '-1' ? ' selected>' : '>') . __('Default', 'routerconfigs'); ?></option>
 							<?php
 	if (cacti_sizeof($item_rows)) {
 		foreach ($item_rows as $key => $value) {
@@ -331,7 +323,7 @@ function show_devices() {
 			'tip'     => __('The last person to change the configuration of the device', 'routerconfigs')
 		],
 		'filename' => [
-			'display' => __('Filename'),
+			'display' => __('Filename', 'routerconfigs'),
 			'align'   => 'left',
 			'sort'    => 'ASC',
 			'tip'     => __('The filename of the stored device backups', 'routerconfigs')
