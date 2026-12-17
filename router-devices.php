@@ -1121,10 +1121,10 @@ function show_devices() {
 		addDateToArray($date_array, $date_today, __('Today', 'routerconfigs'));
 		addDateToArray($date_array, $date_yesterday, __('Yesterday', 'routerconfigs'));
 		addDateToArray($date_array, $date_week, '<i>' . __('This Week', 'routerconfigs') . '</i>');
-		addDateToArray($date_array, $date_month, '<u>' . __('This Month', 'routerconfigs') . '</i>');
+		addDateToArray($date_array, $date_month, '<u>' . __('This Month', 'routerconfigs') . '</u>');
 		addDateToArray($date_array, $date_year, '<u><i>' . __('Within a Year', 'routerconfigs') . '</i></u>');
-		addDateToArray($date_array, '2000-01-01 00:00:00', '<b><i>' . __('Long, Long Ago', 'routerconfigs') . '</b></i>');
-		addDateToArray($date_array, '', '<b><u>Never</u></b>');
+		addDateToArray($date_array, '2000-01-01 00:00:00', '<b><i>' . __('Long, Long Ago', 'routerconfigs') . '</i></b>');
+		addDateToArray($date_array, '', '<b><u>' . __('Never', 'routerconfigs') . '</u></b>');
 
 		foreach ($result as $row) {
 			form_alternate_row('line' . $row['id'], false);
