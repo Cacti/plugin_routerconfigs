@@ -2198,14 +2198,15 @@ function plugin_routerconfigs_download_config(&$device, $backuptime, $buffer_deb
 				$by_pos     = strpos($d, ' by ');
 
 				if ($change_pos !== false && $by_pos !== false) {
-					$lastchange = substr($d, $change_pos + 10, $by_pos - ($change_pos + 10));
+					$t = explode(' ', substr($d, $change_pos + 10, $by_pos - ($change_pos + 10)));
 
-					$t = explode(' ', $lastchange);
+					// Only a parsed timestamp is compared with or stored as the
+					// device's last change; other text falls back to the
+					// connection's value below.
+					$changed = isset($t[5]) ? strtotime(implode(' ', [$t[3], $t[4], $t[5], $t[0], $t[1]])) : false;
 
-					if (isset($t[5])) {
-						$t          = [$t[3], $t[4], $t[5], $t[0], $t[1]];
-						$t          = implode(' ', $t);
-						$lastchange = strtotime($t);
+					if ($changed !== false) {
+						$lastchange = $changed;
 
 						$by_suffix = substr($d, $by_pos);
 
