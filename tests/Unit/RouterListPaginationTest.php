@@ -27,17 +27,19 @@ rc_page_include('router-devices.php', 'actions');
  * queries it runs.
  *
  * @param string $page The submitted 'page' value.
+ * @param string $rows The submitted 'rows' value; -1 means the default.
  *
  * @return array<int, string> Filled with each query's SQL as the page runs.
  */
-function &rc_list_stubs(string $page): array {
+function &rc_list_stubs(string $page, string $rows = '-1'): array {
 	$queries = [];
 
 	$GLOBALS['__test_page_calls'] = [];
 
 	$GLOBALS['__stub_overrides']['get_request_var'] = fn ($name) => match ($name) {
-		'page'                                  => $page,
-		'rows', 'account', 'devicetype', 'device' => '-1',
+		'page'                            => $page,
+		'rows'                            => $rows,
+		'account', 'devicetype', 'device' => '-1',
 		default                                 => '',
 	};
 	$GLOBALS['__stub_overrides']['get_filter_request_var'] = fn ($name) => $name === 'page' ? $page : '';
@@ -119,7 +121,18 @@ describe('list pages below page 1', function () {
 		'Devices'      => ['show_devices'],
 	])->covers('show_accounts', 'show_devicetypes', 'show_devices');
 
-	it('shows the first page of Backups', function (string $page, string $limit, int $nav) {
+	it('uses the default row count for a row count below 1', function (string $rows) {
+		$queries = &rc_list_stubs('1', $rows);
+
+		rc_page_capture('show_devices');
+
+		expect(rc_list_limits($queries))->toBe(['LIMIT 0, 30']);
+	})->with([
+		'rows=0'  => ['0'],
+		'rows=-5' => ['-5'],
+	])->covers('show_devices');
+
+	it('shows the first page of Backups', function (string $page, string $limit, int $nav, string $rows = '-1') {
 		$plugin = realpath(__DIR__ . '/../..');
 		$script = tempnam(sys_get_temp_dir(), 'rc-backups-');
 
@@ -135,7 +148,14 @@ if (!function_exists("html_header_sort")) {
 $page    = ' . var_export($page, true) . ';
 $queries = [];
 
-$GLOBALS["__stub_overrides"]["get_request_var"]         = fn ($name) => $name === "page" ? $page : ($name === "rows" || $name === "device" ? "-1" : "");
+$rows    = ' . var_export($rows, true) . ';
+
+$GLOBALS["__stub_overrides"]["get_request_var"]         = fn ($name) => match ($name) {
+	"page"   => $page,
+	"rows"   => $rows,
+	"device" => "-1",
+	default  => "",
+};
 $GLOBALS["__stub_overrides"]["get_filter_request_var"]  = fn ($name) => $name === "page" ? $page : "";
 $GLOBALS["__stub_overrides"]["read_config_option"]      = fn ($name, $force = false) => $name === "num_rows_table" ? "30" : "";
 $GLOBALS["__stub_overrides"]["db_fetch_cell_prepared"]  = fn ($sql, $params) => "0";
@@ -186,5 +206,7 @@ print json_encode(["limits" => $limits, "nav" => $nav]);
 		'page=0'  => ['0', 'LIMIT 0, 30', 1],
 		'page=-2' => ['-2', 'LIMIT 0, 30', 1],
 		'page=3'  => ['3', 'LIMIT 60, 30', 3],
+		'rows=0'  => ['1', 'LIMIT 0, 30', 1, '0'],
+		'rows=-5' => ['1', 'LIMIT 0, 30', 1, '-5'],
 	]);
 });
