@@ -12,11 +12,12 @@
  * schedules, plus the legacy interval-in-days fallback (issue #133).
  */
 
+// Loaded at file scope, not in beforeAll(): the datasets below use the
+// plugin's constants, and Pest builds datasets when this file is included.
 require_once __DIR__ . '/../../includes/scheduler.php';
+require_once __DIR__ . '/../../includes/functions.php';
 
 beforeAll(function () {
-	require_once __DIR__ . '/../../includes/functions.php';
-
 	// The legacy next-time helper aligns to a UTC day boundary, so pin the
 	// timezone to make the date assertions below deterministic regardless of
 	// the runner's configured timezone.
