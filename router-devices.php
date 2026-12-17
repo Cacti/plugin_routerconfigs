@@ -1164,8 +1164,9 @@ function show_devices() {
 				if (isset($links[$interfaceName])) {
 					[$scheme, $icon, $title] = $links[$interfaceName];
 
-					// An IPv6 literal needs brackets in a URL authority.
-					$host = filter_var($row['ipaddress'], FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) !== false ? '[' . $row['ipaddress'] . ']' : $row['ipaddress'];
+					// An IPv6 literal needs brackets in a URL authority. Anything else
+					// is encoded, so a stored '@' or '#' cannot change the host.
+					$host = filter_var($row['ipaddress'], FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) !== false ? '[' . $row['ipaddress'] . ']' : rawurlencode((string) $row['ipaddress']);
 
 					$cell .= '<a class="hyperLink" href="' . html_escape($scheme . '://' . $host) . '"><i class="' . $icon . '" title="' . $title . '"></i></a>';
 				}
