@@ -758,18 +758,6 @@ function addDateToArray(&$date_array, $date, $text) {
  *
  * @return void Outputs the list page HTML directly.
  *
- * @global mixed $host              Reserved/declared for parity with
- *                                  other functions in this file; not
- *                                  used directly here.
- * @global mixed $username           Reserved/declared for parity with
- *                                  other functions in this file; not
- *                                  used directly here.
- * @global mixed $password           Reserved/declared for parity with
- *                                  other functions in this file; not
- *                                  used directly here.
- * @global mixed $command            Reserved/declared for parity with
- *                                  other functions in this file; not
- *                                  used directly here.
  * @global array $config             Cacti global configuration array.
  * @global array $rc_device_actions  Map of bulk-action ids to their
  *                                  display labels, used to populate the
@@ -779,7 +767,6 @@ function addDateToArray(&$date_array, $date, $text) {
  *                                  'rows' select list.
  */
 function show_devices() {
-	global $host, $username, $password, $command;
 	global $config, $rc_device_actions, $item_rows;
 
 	devices_validate_vars();
