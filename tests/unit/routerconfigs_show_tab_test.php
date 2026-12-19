@@ -7,7 +7,7 @@
 
 /*
  * Unit coverage for routerconfigs_show_tab() in setup.php. Text domain usage is
- * covered for the whole plugin by I18nTextDomainTest.php.
+ * covered for the whole plugin by i18n_text_domain_test.php.
  */
 
 beforeAll(function () {
