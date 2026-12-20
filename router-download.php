@@ -202,11 +202,11 @@ function routerconfigs_display_help() {
 		. "                               the lock, and mark its Email as simulated\n"
 		. "    -d, -D, --debug            Print debug output\n"
 		. "    -b, -B, --debug-buffer     Also print each connection's buffer\n"
-		. "    -q, --quiet                Turn off debug output and argument error messages\n"
+		. "    -q, --quiet                Turn off debug output\n"
 		. "    -v, -V, --version          Print the version and exit\n"
 		. "    --help                     Print this help and exit\n\n"
-		. "With --devices, the --retry, --force and --simulate-schedule options have no\n"
-		. "effect. --force takes precedence over --retry.\n";
+		. "With --devices, the --retry, --force and --simulate-schedule options do not\n"
+		. "change which devices are selected. --force takes precedence over --retry.\n";
 }
 
 /**
