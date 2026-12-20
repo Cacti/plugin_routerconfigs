@@ -63,13 +63,9 @@ describe('integration: routerconfigs full-stack pipeline', function () {
 			'ip http server',
 		]);
 
-		$prev_masked = routerconfigs_mask_secrets($prev_raw);
-		$curr_masked = routerconfigs_mask_secrets($curr_raw);
+		[$prev_masked, $curr_masked] = routerconfigs_mask_comparison(explode("\n", $prev_raw), explode("\n", $curr_raw));
 
-		$diff = plugin_routerconfigs_config_unified_diff(
-			explode("\n", $prev_masked),
-			explode("\n", $curr_masked)
-		);
+		$diff = plugin_routerconfigs_config_unified_diff($prev_masked, $curr_masked);
 
 		expect($diff)->not->toContain('$1$oldHashValue');
 		expect($diff)->not->toContain('$1$newHashValue');
@@ -104,4 +100,17 @@ describe('integration: routerconfigs full-stack pipeline', function () {
 		expect(array_column($plan['keep'], 'id'))->toBe([4, 3]);
 		expect(array_column($plan['prune'], 'id'))->toBe([2, 1]);
 	});
+});
+
+it('shows a change to a masked value without printing either value', function () {
+	$old = 'snmp-server community OldCommunity RO';
+	$new = 'snmp-server community NewCommunity RO';
+	[$before, $after] = routerconfigs_mask_comparison([$old], [$new]);
+	$diff = plugin_routerconfigs_config_unified_diff($before, $after);
+
+	expect($diff)->toContain('-snmp-server community [REDACTED]', '+snmp-server community [REDACTED]')
+		->not->toContain('OldCommunity', 'NewCommunity');
+
+	[$before, $after] = routerconfigs_mask_comparison([$old], ['hostname core', $old]);
+	expect($after[1])->toBe($before[0]);
 });

@@ -40,6 +40,34 @@ function routerconfigs_mask_secrets(string $config_text): string {
 }
 
 /**
+ * Give distinct lines that mask to the same text comparison-local numbers.
+ * Both renderers see only masked text. An unchanged line keeps its number
+ * even if an insertion shifts it in the second backup.
+ *
+ * @param list<string> $before
+ * @param list<string> $after
+ *
+ * @return array{list<string>, list<string>}
+ */
+function routerconfigs_mask_comparison(array $before, array $after): array {
+	$variants = [];
+	$mask = static function (string $line) use (&$variants): string {
+		$masked = routerconfigs_mask_secrets($line);
+
+		if ($masked === $line) {
+			return $masked;
+		}
+
+		$variants[$masked] ??= [];
+		$variants[$masked][$line] ??= count($variants[$masked]) + 1;
+
+		return $masked . ' [' . $variants[$masked][$line] . ']';
+	};
+
+	return [array_map($mask, $before), array_map($mask, $after)];
+}
+
+/**
  * Checks a device configuration against an approved baseline of required lines
  * and forbidden regex patterns (issue #204). Matched forbidden lines are
  * masked before being returned so secrets are never leaked in reports.
