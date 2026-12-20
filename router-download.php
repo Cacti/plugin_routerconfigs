@@ -48,6 +48,8 @@ if (str_contains($dir, 'plugins')) {
 
 $shortOpts = 'VvH:h:DdBbRrFfq';
 $longOpts  = [
+	'host:',
+	'hosts:',
 	'device:',
 	'devices:',
 	'debug',
@@ -55,7 +57,6 @@ $longOpts  = [
 	'quiet',
 	'retry',
 	'force',
-	'quiet',
 	'version',
 	'help',
 	'simulate-schedule'

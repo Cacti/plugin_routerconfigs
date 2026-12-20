@@ -70,6 +70,8 @@ describe('router-download.php argument errors', function () {
 			->and($result['status'])->toBe($status);
 	})->with([
 		'unknown argument'   => [['bogus'], 'ERROR: Invalid Argument (bogus)', 1],
+		'host alias'         => [['--host=abc'], 'ERROR: Argument is not numeric (abc)', 2],
+		'hosts alias'        => [['--hosts=1,abc'], 'ERROR: Argument is not numeric (abc)', 2],
 		'non-numeric device' => [['--devices=abc'], 'ERROR: Argument is not numeric (abc)', 2],
 	]);
 });
