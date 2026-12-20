@@ -22,6 +22,8 @@
  +-------------------------------------------------------------------------+
 */
 
+use Cacti\Plugin\Routerconfigs\RouterconfigsToolkit;
+
 beforeAll(function () {
 	require_once __DIR__ . '/../../includes/functions.php';
 });
@@ -251,5 +253,49 @@ describe('golden record: existing pure helpers in includes/functions.php', funct
 			['! Last configuration change at 12:00:00', 'hostname r1'],
 			$volatile
 		))->toBe(['hostname r1']);
+	});
+});
+
+describe('golden record: Cacti\Plugin\Routerconfigs\RouterconfigsToolkit', function () {
+	it('exposes all toolkit static methods with identical behavior to legacy wrappers', function () {
+		expect(RouterconfigsToolkit::coreSupports('sql_save'))->toBeTrue();
+		expect(RouterconfigsToolkit::coreSupports('nonexistent_capability'))->toBeFalse();
+
+		$cmd_out  = null;
+		$cmd_code = null;
+		expect(RouterconfigsToolkit::processCommand(PHP_BINARY, ['-r', 'echo "ok";'], $cmd_out, $cmd_code))->toBeTrue();
+		expect($cmd_code)->toBe(0);
+		expect($cmd_out)->toBe(['ok']);
+
+		expect(RouterconfigsToolkit::sqlSaveOk(42))->toBeTrue();
+		expect(RouterconfigsToolkit::sqlSaveOk(false))->toBeFalse();
+		expect(RouterconfigsToolkit::statusPill('up', 'Compliant'))->toBe("<span class='rc-status-pill deviceUp'>Compliant</span>");
+		expect(RouterconfigsToolkit::maskSecrets('enable secret 5 $1$mERr$hx5rVt7rPNoS4wqbXKX7m0'))->toBe('enable secret 5 [REDACTED]');
+
+		$baseline = RouterconfigsToolkit::checkBaseline(
+			"hostname edge-01\nsnmp-server community public RO\n",
+			['ip ssh version 2'],
+			['snmp-server community public']
+		);
+		expect($baseline['compliant'])->toBeFalse();
+		expect($baseline['missing'])->toBe(['ip ssh version 2']);
+		expect($baseline['forbidden'][0]['text'])->toBe('snmp-server community [REDACTED] RO');
+
+		$now  = 1700000000;
+		$plan = RouterconfigsToolkit::backupRetentionPlan([
+			['id' => 1, 'btime' => $now - (120 * 86400)],
+			['id' => 2, 'btime' => $now - (1 * 86400)],
+		], 1, 90, $now);
+		expect(array_column($plan['keep'], 'id'))->toBe([2]);
+		expect(array_column($plan['prune'], 'id'))->toBe([1]);
+
+		expect(RouterconfigsToolkit::normalizeDeviceTarget('192.0.2.10', 22, 'SSH'))->toBe([
+			'valid'    => true,
+			'address'  => '192.0.2.10',
+			'port'     => 22,
+			'protocol' => 'ssh',
+			'type'     => 'ipv4',
+			'error'    => '',
+		]);
 	});
 });

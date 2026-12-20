@@ -37,6 +37,7 @@
             <file>includes/scheduler.php</file>
             <file>includes/core_compat.php</file>
             <file>includes/routerconfigs_enhancements.php</file>
+            <file>includes/Routerconfigs/RouterconfigsToolkit.php</file>
             <file>Text/Util/String.php</file>
         </include>
     </source>
