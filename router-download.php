@@ -94,7 +94,6 @@ $debug       = false;
 $force       = false;
 $devices     = [];
 $simulate    = false;
-$quiet       = false;
 
 foreach ($options as $arg => $value) {
 	switch ($arg) {
