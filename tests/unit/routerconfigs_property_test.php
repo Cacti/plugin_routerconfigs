@@ -28,10 +28,10 @@ beforeAll(function () {
 
 describe('property: routerconfigs_mask_secrets', function () {
 	it('is idempotent and preserves line count across generated configs', function () {
-		mt_srand(20260419);
+		routerconfigs_test_seed(20260419);
 
 		for ($i = 0; $i < 40; $i++) {
-			$secret = 'SecR3t_' . mt_rand(10000, 99999);
+			$secret = 'SecR3t_' . routerconfigs_test_rand(10000, 99999);
 			$lines  = [
 				'hostname rtr-' . $i,
 				'enable secret 5 ' . $secret,
@@ -55,25 +55,25 @@ describe('property: routerconfigs_mask_secrets', function () {
 
 describe('property: routerconfigs_backup_retention_plan', function () {
 	it('partitions backups, preserves at least keep_count newest, and is permutation-invariant', function () {
-		mt_srand(20260420);
+		routerconfigs_test_seed(20260420);
 		$now = 1700000000;
 
 		for ($trial = 0; $trial < 30; $trial++) {
-			$total      = mt_rand(0, 25);
-			$keep_count = mt_rand(0, 15);
-			$max_age    = mt_rand(1, 120);
+			$total      = routerconfigs_test_rand(0, 25);
+			$keep_count = routerconfigs_test_rand(0, 15);
+			$max_age    = routerconfigs_test_rand(1, 120);
 			$backups    = [];
 
 			for ($i = 1; $i <= $total; $i++) {
 				$backups[] = [
 					'id'    => $i,
-					'btime' => $now - (mt_rand(0, 200) * 86400),
+					'btime' => $now - (routerconfigs_test_rand(0, 200) * 86400),
 				];
 			}
 
 			$plan1    = routerconfigs_backup_retention_plan($backups, $keep_count, $max_age, $now);
 			$shuffled = $backups;
-			shuffle($shuffled);
+			$shuffled = routerconfigs_test_shuffle($shuffled);
 			$plan2    = routerconfigs_backup_retention_plan($shuffled, $keep_count, $max_age, $now);
 
 			expect(count($plan1['keep']) + count($plan1['prune']))->toBe($total);
@@ -92,13 +92,13 @@ describe('property: routerconfigs_backup_retention_plan', function () {
 
 describe('property: routerconfigs_normalize_device_target', function () {
 	it('accepts all valid combinations of IPv4, protocol, and port 1..65535', function () {
-		mt_srand(20260421);
+		routerconfigs_test_seed(20260421);
 		$protocols = ['ssh', 'telnet', 'tftp', 'scp', 'SSH', 'Telnet'];
 
 		for ($i = 0; $i < 40; $i++) {
-			$ip    = mt_rand(1, 223) . '.' . mt_rand(0, 255) . '.' . mt_rand(0, 255) . '.' . mt_rand(1, 254);
-			$port  = mt_rand(1, 65535);
-			$proto = $protocols[array_rand($protocols)];
+			$ip    = routerconfigs_test_rand(1, 223) . '.' . routerconfigs_test_rand(0, 255) . '.' . routerconfigs_test_rand(0, 255) . '.' . routerconfigs_test_rand(1, 254);
+			$port  = routerconfigs_test_rand(1, 65535);
+			$proto = $protocols[routerconfigs_test_rand(0, count($protocols) - 1)];
 
 			$res = routerconfigs_normalize_device_target($ip, $port, $proto);
 
