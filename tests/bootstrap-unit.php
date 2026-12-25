@@ -70,6 +70,9 @@ if (!in_array($expected_version, array('1.2.x', 'develop'), true) && $cacti_vers
 
 require_once $autoload;
 
+// An exit in code under test must fail the run, not end it with status 0.
+require_once __DIR__ . '/Support/ExitGuard.php';
+
 /*
  * base_path has to point at the Cacti root two levels above this plugin:
  * routerconfigs' source files build include paths from it at runtime.

@@ -48,13 +48,15 @@ if (str_contains($dir, 'plugins')) {
 
 $shortOpts = 'VvH:h:DdBbRrFfq';
 $longOpts  = [
+	'host:',
+	'hosts:',
 	'device:',
 	'devices:',
 	'debug',
 	'debug-buffer',
+	'quiet',
 	'retry',
 	'force',
-	'quiet',
 	'version',
 	'help',
 	'simulate-schedule'
@@ -65,6 +67,20 @@ $quiet = false;
 
 $remaining = '';
 $options   = routerconfigs_getopts($shortOpts, $longOpts, $remaining);
+
+// Answered before Cacti is loaded, so they work without a database.
+if (isset($options['help'])) {
+	routerconfigs_display_version();
+	routerconfigs_display_help();
+
+	exit(EXIT_NORMAL);
+}
+
+if (isset($options['V']) || isset($options['v']) || isset($options['version'])) {
+	routerconfigs_display_version();
+
+	exit(EXIT_NORMAL);
+}
 
 require('./include/global.php');
 require_once(__DIR__ . '/includes/functions.php');
@@ -82,6 +98,7 @@ $simulate    = false;
 foreach ($options as $arg => $value) {
 	switch ($arg) {
 		case 'h':
+		case 'H':
 		case 'host':
 		case 'hosts':
 		case 'device':
@@ -104,11 +121,13 @@ foreach ($options as $arg => $value) {
 
 			break;
 		case 'd':
+		case 'D':
 		case 'debug':
 			$debug = true;
 
 			break;
 		case 'b':
+		case 'B':
 		case 'debug-buffer':
 			$debug       = true;
 			$debugBuffer = true;
@@ -119,6 +138,7 @@ foreach ($options as $arg => $value) {
 
 			break;
 		case 'f':
+		case 'F':
 		case 'force':
 			$force = true;
 
@@ -134,6 +154,7 @@ foreach ($options as $arg => $value) {
 
 			break;
 		case 'r':
+		case 'R':
 		case 'retry':
 			$retryMode = true;
 
@@ -150,6 +171,42 @@ if (strlen($remaining)) {
 $devices = array_unique($devices);
 plugin_routerconfigs_download($retryMode, $force, $devices, $debugBuffer, $simulate);
 exit(EXIT_NORMAL);
+
+/**
+ * Prints this utility's name and the plugin version from its INFO file.
+ *
+ * @return void
+ */
+function routerconfigs_display_version() {
+	$info = parse_ini_file(__DIR__ . '/INFO', true);
+
+	print 'Router Configs Backup Utility, Version ' . ($info['info']['version'] ?? 'unknown') . "\n";
+}
+
+/**
+ * Prints the command-line usage for this script.
+ *
+ * @return void
+ */
+function routerconfigs_display_help() {
+	print "\nusage: router-download.php [--devices=N[,N...]] [--retry] [--force]\n"
+		. "    [--simulate-schedule] [--debug] [--debug-buffer] [--quiet]\n\n"
+		. "Backs up the enabled devices that are due, or the given devices.\n\n"
+		. "    -h, -H, --devices=N[,N...] Back up only these device ids (repeatable; also\n"
+		. "                               --device, --host, --hosts). -h is not help.\n"
+		. "    -r, -R, --retry            Back up only the devices due a retry after a failure\n"
+		. "    -f, -F, --force            Back up every enabled device, due or not, even\n"
+		. "                               while another run holds the lock\n"
+		. "    --simulate-schedule        Run a scheduled backup even while another run holds\n"
+		. "                               the lock, and mark its Email as simulated\n"
+		. "    -d, -D, --debug            Print debug output\n"
+		. "    -b, -B, --debug-buffer     Also print each connection's buffer\n"
+		. "    -q, --quiet                Turn off debug output\n"
+		. "    -v, -V, --version          Print the version and exit\n"
+		. "    --help                     Print this help and exit\n\n"
+		. "With --devices, the --retry, --force and --simulate-schedule options do not\n"
+		. "change which devices are selected. --force takes precedence over --retry.\n";
+}
 
 /**
  * Prints the message registered for a CLI exit code (via

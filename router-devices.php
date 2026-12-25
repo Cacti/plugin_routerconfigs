@@ -123,7 +123,8 @@ function plugin_routerconfigs_view_device_debug() {
 		form_alternate_row();
 		print '<td><h2>' . __('Debug for %s (%s)<br><br>', html_escape($device['hostname']), html_escape($device['ipaddress']), 'routerconfigs');
 		print '</h2><textarea rows=36 cols=120>';
-		print html_escape(base64_decode($device['debug'], true));
+		// debug is NULL until the device's first connection attempt.
+		print html_escape(base64_decode((string) ($device['debug'] ?? ''), true));
 		print '</textarea></td></tr>';
 
 		html_end_box(false);
@@ -757,18 +758,6 @@ function addDateToArray(&$date_array, $date, $text) {
  *
  * @return void Outputs the list page HTML directly.
  *
- * @global mixed $host              Reserved/declared for parity with
- *                                  other functions in this file; not
- *                                  used directly here.
- * @global mixed $username           Reserved/declared for parity with
- *                                  other functions in this file; not
- *                                  used directly here.
- * @global mixed $password           Reserved/declared for parity with
- *                                  other functions in this file; not
- *                                  used directly here.
- * @global mixed $command            Reserved/declared for parity with
- *                                  other functions in this file; not
- *                                  used directly here.
  * @global array $config             Cacti global configuration array.
  * @global array $rc_device_actions  Map of bulk-action ids to their
  *                                  display labels, used to populate the
@@ -778,7 +767,6 @@ function addDateToArray(&$date_array, $date, $text) {
  *                                  'rows' select list.
  */
 function show_devices() {
-	global $host, $username, $password, $command;
 	global $config, $rc_device_actions, $item_rows;
 
 	devices_validate_vars();
@@ -1120,10 +1108,10 @@ function show_devices() {
 		addDateToArray($date_array, $date_today, __('Today', 'routerconfigs'));
 		addDateToArray($date_array, $date_yesterday, __('Yesterday', 'routerconfigs'));
 		addDateToArray($date_array, $date_week, '<i>' . __('This Week', 'routerconfigs') . '</i>');
-		addDateToArray($date_array, $date_month, '<u>' . __('This Month', 'routerconfigs') . '</i>');
+		addDateToArray($date_array, $date_month, '<u>' . __('This Month', 'routerconfigs') . '</u>');
 		addDateToArray($date_array, $date_year, '<u><i>' . __('Within a Year', 'routerconfigs') . '</i></u>');
-		addDateToArray($date_array, '2000-01-01 00:00:00', '<b><i>' . __('Long, Long Ago', 'routerconfigs') . '</b></i>');
-		addDateToArray($date_array, '', '<b><u>Never</u></b>');
+		addDateToArray($date_array, '2000-01-01 00:00:00', '<b><i>' . __('Long, Long Ago', 'routerconfigs') . '</i></b>');
+		addDateToArray($date_array, '', '<b><u>' . __('Never', 'routerconfigs') . '</u></b>');
 
 		foreach ($result as $row) {
 			form_alternate_row('line' . $row['id'], false);
@@ -1176,8 +1164,9 @@ function show_devices() {
 				if (isset($links[$interfaceName])) {
 					[$scheme, $icon, $title] = $links[$interfaceName];
 
-					// An IPv6 literal needs brackets in a URL authority.
-					$host = filter_var($row['ipaddress'], FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) !== false ? '[' . $row['ipaddress'] . ']' : $row['ipaddress'];
+					// An IPv6 literal needs brackets in a URL authority. Anything else
+					// is encoded, so a stored '@' or '#' cannot change the host.
+					$host = filter_var($row['ipaddress'], FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) !== false ? '[' . $row['ipaddress'] . ']' : rawurlencode((string) $row['ipaddress']);
 
 					$cell .= '<a class="hyperLink" href="' . html_escape($scheme . '://' . $host) . '"><i class="' . $icon . '" title="' . $title . '"></i></a>';
 				}

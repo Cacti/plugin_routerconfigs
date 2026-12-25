@@ -36,6 +36,9 @@
             <file>includes/database.php</file>
             <file>includes/scheduler.php</file>
             <file>Text/Util/String.php</file>
+            <file>classes/PHPScp.php</file>
+            <file>classes/PHPSsh.php</file>
+            <file>classes/PHPTelnet.php</file>
         </include>
     </source>
 </phpunit>
