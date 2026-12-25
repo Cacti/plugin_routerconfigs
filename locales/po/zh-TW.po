@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-10 18:55-0500\n"
+"POT-Creation-Date: 2026-12-17 05:53-0800\n"
 "PO-Revision-Date: 2026-11-25 22:36+0000\n"
 "Last-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\n"
 "Language-Team: Chinese (Traditional Han script) <https://translate.cacti.net/projects/cacti/routerconfigs/zh_Hant/>\n"
@@ -98,7 +98,7 @@ msgstr "%d年"
 msgid "%d Years"
 msgstr "%d年"
 
-#: includes/arrays.php
+#: includes/arrays.php router-devices.php
 msgid "Never"
 msgstr "從不"
 
@@ -916,6 +916,12 @@ msgstr "找不到 Cacti 裝置 ID %s；未加入 RouterConfigs。"
 #, php-format
 msgid "Device '%s' is already in RouterConfigs; skipped."
 msgstr "裝置 '%s' 已在 RouterConfigs 中；已略過。"
+
+#: includes/functions.php
+#, fuzzy, php-format
+#| msgid "Device '%s' added to RouterConfigs (disabled until an account and device type are set)."
+msgid "Device '%s' was not added to RouterConfigs: its Cacti hostname '%s' is not a valid IP address or host name."
+msgstr "裝置 '%s' 已新增至 RouterConfigs（在設定帳號與裝置類型前將保持停用狀態）。"
 
 #: includes/functions.php
 #, php-format
