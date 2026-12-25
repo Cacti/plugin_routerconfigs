@@ -507,3 +507,50 @@ if (!defined('SSH2_FINGERPRINT_SHA1')) {
 if (!defined('SSH2_FINGERPRINT_HEX')) {
 	define('SSH2_FINGERPRINT_HEX', 0);
 }
+
+/**
+ * Seeds the deterministic generator behind routerconfigs_test_rand().
+ *
+ * The property tests need a repeatable stream of inputs, so they use a fixed
+ * linear congruential generator instead of PHP's random functions.
+ *
+ * @param int $seed The generator seed.
+ */
+function routerconfigs_test_seed(int $seed): void {
+	$GLOBALS['routerconfigs_test_rand_state'] = $seed & 0x7fffffff;
+}
+
+/**
+ * Returns the next number of the seeded sequence, from $min to $max inclusive.
+ *
+ * @param int $min The lowest number.
+ * @param int $max The highest number.
+ *
+ * @return int The number.
+ */
+function routerconfigs_test_rand(int $min, int $max): int {
+	$state = ($GLOBALS['routerconfigs_test_rand_state'] * 1103515245 + 12345) & 0x7fffffff;
+
+	$GLOBALS['routerconfigs_test_rand_state'] = $state;
+
+	return $min + (int) (($state >> 8) % ($max - $min + 1));
+}
+
+/**
+ * Returns the list in an order taken from the seeded sequence (Fisher-Yates).
+ *
+ * @param array<int, mixed> $list The list.
+ *
+ * @return array<int, mixed> The same values, reordered.
+ */
+function routerconfigs_test_shuffle(array $list): array {
+	for ($i = count($list) - 1; $i > 0; $i--) {
+		$j = routerconfigs_test_rand(0, $i);
+		$t = $list[$i];
+
+		$list[$i] = $list[$j];
+		$list[$j] = $t;
+	}
+
+	return $list;
+}

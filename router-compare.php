@@ -29,6 +29,7 @@ chdir('../../');
 require('./include/auth.php');
 
 require_once(__DIR__ . '/includes/functions.php');
+require_once(__DIR__ . '/includes/routerconfigs_enhancements.php');
 
 if (cacti_version_compare(CACTI_VERSION, '1.2.23', '<')) {
 	print get_md5_include_css('plugins/routerconfigs/css/diff.css');
@@ -196,8 +197,10 @@ if (!empty($file1) && !empty($file2)) {
 	$device1 = is_array($device1) ? $device1 : [];
 	$device2 = is_array($device2) ? $device2 : [];
 
-	$lines1 = compare_backup_lines($device1, $file1);
-	$lines2 = compare_backup_lines($device2, $file2);
+	[$lines1, $lines2] = routerconfigs_mask_comparison(
+		compare_backup_lines($device1, $file1),
+		compare_backup_lines($device2, $file2)
+	);
 
 	// Prefer the diff library bundled with Cacti core. As of Cacti 1.2.32 that
 	// is jfcherng/php-diff, loaded through core's Composer autoloader. Older

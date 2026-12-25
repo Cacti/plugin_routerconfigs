@@ -25,6 +25,8 @@
 require_once(__DIR__ . '/constants.php');
 require_once(__DIR__ . '/scheduler.php');
 require_once(__DIR__ . '/arrays.php');
+require_once(__DIR__ . '/core_compat.php');
+require_once(__DIR__ . '/routerconfigs_enhancements.php');
 require_once(__DIR__ . '/../classes/LinePrompt.php');
 require_once(__DIR__ . '/../classes/PHPConnection.php');
 require_once(__DIR__ . '/../classes/PHPShellConnection.php');
