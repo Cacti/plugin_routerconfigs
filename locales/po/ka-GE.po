@@ -4,7 +4,19 @@
 # FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
 #
 msgid ""
-msgstr "Project-Id-Version: Cacti\nReport-Msgid-Bugs-To: developers@cacti.net\nPOT-Creation-Date: 2026-12-10 18:55-0500\nPO-Revision-Date: 2026-12-15 08:18+0000\nLast-Translator: Ekaterine papava <papava.e@gtu.ge>\nLanguage-Team: Georgian <https://translate.cacti.net/projects/cacti/routerconfigs/ka/>\nLanguage: ka-GE\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nPlural-Forms: nplurals=2; plural=n != 1;\nX-Generator: Weblate 5.11.4\n"
+msgstr ""
+"Project-Id-Version: Cacti\n"
+"Report-Msgid-Bugs-To: developers@cacti.net\n"
+"POT-Creation-Date: 2026-12-17 05:53-0800\n"
+"PO-Revision-Date: 2026-12-15 08:18+0000\n"
+"Last-Translator: Ekaterine papava <papava.e@gtu.ge>\n"
+"Language-Team: Georgian <https://translate.cacti.net/projects/cacti/routerconfigs/ka/>\n"
+"Language: ka-GE\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+"X-Generator: Weblate 5.11.4\n"
 
 #: includes/arrays.php
 msgid "Delete"
@@ -86,7 +98,7 @@ msgstr "%d წელი"
 msgid "%d Years"
 msgstr "%d წელი"
 
-#: includes/arrays.php
+#: includes/arrays.php router-devices.php
 msgid "Never"
 msgstr "არასდროს"
 
@@ -904,6 +916,12 @@ msgstr "Cacti მოწყობილობა ID-ით %s ვერ მოი
 #, php-format
 msgid "Device '%s' is already in RouterConfigs; skipped."
 msgstr "მოწყობილობა '%s' უკვე არის RouterConfigs-ში; გამოტოვებულია."
+
+#: includes/functions.php
+#, fuzzy, php-format
+#| msgid "Device '%s' added to RouterConfigs (disabled until an account and device type are set)."
+msgid "Device '%s' was not added to RouterConfigs: its Cacti hostname '%s' is not a valid IP address or host name."
+msgstr "მოწყობილობა '%s' დაემატა RouterConfigs-ში (გამორთულია ანგარიშისა და მოწყობილობის ტიპის დაყენებამდე)."
 
 #: includes/functions.php
 #, php-format

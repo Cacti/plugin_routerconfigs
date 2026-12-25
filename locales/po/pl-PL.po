@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-10 18:55-0500\n"
+"POT-Creation-Date: 2026-12-17 05:53-0800\n"
 "PO-Revision-Date: 2026-11-26 05:53+0000\n"
 "Last-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\n"
 "Language-Team: Polish <https://translate.cacti.net/projects/cacti/routerconfigs/pl/>\n"
@@ -98,7 +98,7 @@ msgstr "%d rok"
 msgid "%d Years"
 msgstr "%d lat"
 
-#: includes/arrays.php
+#: includes/arrays.php router-devices.php
 msgid "Never"
 msgstr "Nigdy"
 
@@ -916,6 +916,12 @@ msgstr "Nie znaleziono urządzenia Cacti o id %s; nie dodano do RouterConfigs."
 #, php-format
 msgid "Device '%s' is already in RouterConfigs; skipped."
 msgstr "Urządzenie '%s' znajduje się już w RouterConfigs; pominięto."
+
+#: includes/functions.php
+#, fuzzy, php-format
+#| msgid "Device '%s' added to RouterConfigs (disabled until an account and device type are set)."
+msgid "Device '%s' was not added to RouterConfigs: its Cacti hostname '%s' is not a valid IP address or host name."
+msgstr "Urządzenie '%s' zostało dodane do RouterConfigs (wyłączone do czasu ustawienia konta i typu urządzenia)."
 
 #: includes/functions.php
 #, php-format

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-10 18:55-0500\n"
+"POT-Creation-Date: 2026-12-17 05:53-0800\n"
 "PO-Revision-Date: 2026-11-26 10:48+0000\n"
 "Last-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\n"
 "Language-Team: Vietnamese <https://translate.cacti.net/projects/cacti/routerconfigs/vi/>\n"
@@ -98,7 +98,7 @@ msgstr "%d Năm"
 msgid "%d Years"
 msgstr "%d Năm"
 
-#: includes/arrays.php
+#: includes/arrays.php router-devices.php
 msgid "Never"
 msgstr "Không bao giờ"
 
@@ -916,6 +916,12 @@ msgstr "Không tìm thấy ID thiết bị Cacti %s; chưa thêm vào RouterConf
 #, php-format
 msgid "Device '%s' is already in RouterConfigs; skipped."
 msgstr "Thiết bị '%s' đã có trong RouterConfigs; đã bỏ qua."
+
+#: includes/functions.php
+#, fuzzy, php-format
+#| msgid "Device '%s' added to RouterConfigs (disabled until an account and device type are set)."
+msgid "Device '%s' was not added to RouterConfigs: its Cacti hostname '%s' is not a valid IP address or host name."
+msgstr "Đã thêm thiết bị '%s' vào RouterConfigs (bị vô hiệu hóa cho đến khi thiết lập tài khoản và loại thiết bị)."
 
 #: includes/functions.php
 #, php-format
