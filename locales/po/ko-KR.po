@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-10 18:55-0500\n"
+"POT-Creation-Date: 2026-12-17 05:53-0800\n"
 "PO-Revision-Date: 2026-11-25 22:36+0000\n"
 "Last-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\n"
 "Language-Team: Korean <https://translate.cacti.net/projects/cacti/routerconfigs/ko/>\n"
@@ -98,7 +98,7 @@ msgstr "%d년"
 msgid "%d Years"
 msgstr "%d년"
 
-#: includes/arrays.php
+#: includes/arrays.php router-devices.php
 msgid "Never"
 msgstr "안함"
 
@@ -916,6 +916,12 @@ msgstr "Cacti 장치 ID %s을(를) 찾을 수 없어 RouterConfigs에 추가되�
 #, php-format
 msgid "Device '%s' is already in RouterConfigs; skipped."
 msgstr "장치 '%s'은(는) 이미 RouterConfigs에 있으므로 건너뛰었습니다."
+
+#: includes/functions.php
+#, fuzzy, php-format
+#| msgid "Device '%s' added to RouterConfigs (disabled until an account and device type are set)."
+msgid "Device '%s' was not added to RouterConfigs: its Cacti hostname '%s' is not a valid IP address or host name."
+msgstr "장치 '%s'이(가) RouterConfigs에 추가되었습니다(계정 및 장치 유형이 설정될 때까지 비활성화됨)."
 
 #: includes/functions.php
 #, php-format
