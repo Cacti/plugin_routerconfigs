@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Cacti\n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-10 18:55-0500\n"
+"POT-Creation-Date: 2026-12-17 05:53-0800\n"
 "PO-Revision-Date: 2026-11-24 19:00+0000\n"
 "Last-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\n"
 "Language-Team: Xhosa\n"
@@ -97,7 +97,7 @@ msgstr "Unyaka oyi-%d"
 msgid "%d Years"
 msgstr "Iminyaka eyi-%d"
 
-#: includes/arrays.php
+#: includes/arrays.php router-devices.php
 msgid "Never"
 msgstr "Nakanye"
 
@@ -915,6 +915,12 @@ msgstr "I-id yeSixhobo se-Cacti engu-%s ayifumanekanga; ayongezwanga kwi-RouterC
 #, php-format
 msgid "Device '%s' is already in RouterConfigs; skipped."
 msgstr "Isixhobo '%s' sesikho kwi-RouterConfigs; sitsityiwe."
+
+#: includes/functions.php
+#, fuzzy, php-format
+#| msgid "Device '%s' added to RouterConfigs (disabled until an account and device type are set)."
+msgid "Device '%s' was not added to RouterConfigs: its Cacti hostname '%s' is not a valid IP address or host name."
+msgstr "Isixhobo '%s' songeziwe kwi-RouterConfigs (icinyiwe de kumiselwe i-akhawunti nohlobo lwesixhobo)."
 
 #: includes/functions.php
 #, php-format
