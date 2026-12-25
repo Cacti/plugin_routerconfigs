@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Cacti\n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-10 18:55-0500\n"
+"POT-Creation-Date: 2026-12-17 05:53-0800\n"
 "PO-Revision-Date: 2026-11-24 19:00+0000\n"
 "Last-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\n"
 "Language-Team: Hausa\n"
@@ -97,7 +97,7 @@ msgstr "Shekara %d"
 msgid "%d Years"
 msgstr "Shekaru %d"
 
-#: includes/arrays.php
+#: includes/arrays.php router-devices.php
 msgid "Never"
 msgstr "Ba a Taɓa Ba"
 
@@ -915,6 +915,12 @@ msgstr "Ba a sami ID na Na'urar Cacti %s ba; ba a ƙara zuwa RouterConfigs ba."
 #, php-format
 msgid "Device '%s' is already in RouterConfigs; skipped."
 msgstr "Na'ura '%s' tana cikin RouterConfigs tuni; an tsallake."
+
+#: includes/functions.php
+#, fuzzy, php-format
+#| msgid "Device '%s' added to RouterConfigs (disabled until an account and device type are set)."
+msgid "Device '%s' was not added to RouterConfigs: its Cacti hostname '%s' is not a valid IP address or host name."
+msgstr "An ƙara Na'ura '%s' zuwa RouterConfigs (an kashe har sai an saita asusu da nau'in na'ura)."
 
 #: includes/functions.php
 #, php-format
