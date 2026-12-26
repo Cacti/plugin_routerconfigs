@@ -4,19 +4,7 @@
 # FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
 #
 msgid ""
-msgstr ""
-"Project-Id-Version: \n"
-"Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-17 05:53-0800\n"
-"PO-Revision-Date: 2026-11-25 22:36+0000\n"
-"Last-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\n"
-"Language-Team: Swedish <https://translate.cacti.net/projects/cacti/routerconfigs/sv/>\n"
-"Language: sv-SE\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
-"Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 5.11.4\n"
+msgstr "Project-Id-Version: \nReport-Msgid-Bugs-To: developers@cacti.net\nPOT-Creation-Date: 2026-12-17 05:53-0800\nPO-Revision-Date: 2026-12-26 12:11+0000\nLast-Translator: Daniel Nylander <daniel@danielnylander.se>\nLanguage-Team: Swedish <https://translate.cacti.net/projects/cacti/routerconfigs/sv/>\nLanguage: sv-SE\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nPlural-Forms: nplurals=2; plural=n != 1;\nX-Generator: Weblate 5.11.4\n"
 
 #: includes/arrays.php
 msgid "Delete"
@@ -248,17 +236,15 @@ msgstr "Aktivera lösenord"
 
 #: includes/arrays.php
 msgid "Your Enable Password, if required. When editing an account, leave it blank to keep the saved Enable Password."
-msgstr ""
+msgstr "Ditt aktiveringslösenord om det krävs. När du redigerar ett konto, lämna det tommt för att behålla det sparade aktiveringslösenordet."
 
 #: includes/arrays.php
-#, fuzzy
-#| msgid "Enable Password"
 msgid "Clear Enable Password"
-msgstr "Aktivera lösenord"
+msgstr "Radera aktiveringslösenord"
 
 #: includes/arrays.php
 msgid "Check this box to remove the saved Enable Password from this account."
-msgstr ""
+msgstr "Markera rutan för att ta bort det sparade aktiveringslösenordet från kontot."
 
 #: includes/arrays.php
 msgid "Enable Device"
@@ -658,11 +644,11 @@ msgstr "Spara varje enhets SSH-värdnyckel vid första anslutningen och vägra s
 
 #: includes/arrays.php
 msgid "Allow Telnet Fallback"
-msgstr ""
+msgstr "Tillåt återgång till Telnet"
 
 #: includes/arrays.php
 msgid "When checked, a device using the SSH/Telnet connection type that cannot be reached over SSH is retried over Telnet, which sends the login and enable passwords unencrypted. Ignored while Verify SSH Host Keys is checked. Devices set to Telnet always use Telnet."
-msgstr ""
+msgstr "När detta markerat försöks en enhet med SSH/Telnet-anslutning som inte kan nås via SSH försöka nås via Telnet, vilket skickar inloggnings- och aktiveringslösenord utan kryptering. Ignoreras när SSH-hostnycklar verifieras. Enhet som är inställd på Telnet använder alltid Telnet."
 
 #: includes/arrays.php
 msgid "TFTP Server IP"
@@ -677,20 +663,16 @@ msgid "TFTP Backup Directory Path"
 msgstr "Sökväg till TFTP-katalog för säkerhetskopior"
 
 #: includes/arrays.php
-#, fuzzy
-#| msgid "The path to where your Configs will be backed up, it must be the path that the local TFTP Server writes to."
 msgid "The path to where your Configs will be backed up, it must be the path that the local TFTP Server writes to. It must be outside the Cacti directory, so the web server never serves it."
-msgstr "Sökvägen till den plats där konfigureringen ska säkerhetskopieras måste vara den sökväg som den lokala TFTP-servern skriver till."
+msgstr "Sökvägen där dina konfigurationer säkerhetskopieras, det måste vara den sökväg som den lokala TFTP-servern skriver till. Den måste ligga utanför Cacti-katalogen så att webbservern aldrig serverar den."
 
 #: includes/arrays.php
 msgid "Archive Directory Path"
 msgstr "Sökväg till arkivkatalog"
 
 #: includes/arrays.php
-#, fuzzy
-#| msgid "The path to where your Configs will be backed up, it must be the path that the local TFTP Server writes to."
 msgid "The path to where your Configs will be archived (moved from TFTP directory). It must be an absolute path outside the Cacti directory, so the web server never serves it."
-msgstr "Sökvägen till den plats där konfigureringen ska säkerhetskopieras måste vara den sökväg som den lokala TFTP-servern skriver till."
+msgstr "Sökvägen där dina konfigurationer arkiveras (flyttas från TFTP-katalogen). Det måste vara en absolut sökväg utanför Cacti-katalogen så att webbservern aldrig serverar den."
 
 #: includes/arrays.php
 msgid "Email Options"
@@ -808,10 +790,8 @@ msgid "NOTICE: Starting automatic backup"
 msgstr "OBSERVERA: Starta automatisk säkerhetskopiering"
 
 #: includes/functions.php
-#, fuzzy
-#| msgid "FATAL: TFTP Backup Path is not set or is not a directory"
 msgid "FATAL: TFTP Backup Path is not set, is not a directory, or is inside the Cacti directory"
-msgstr "FATAL: TFTP Backup Path är inte angiven eller är inte en katalog"
+msgstr "FATAL: TFTP-sparningsväg är inte satt, är inte en katalog eller ligger inom Cacti-katalogen"
 
 #: includes/functions.php
 #, php-format
@@ -878,14 +858,12 @@ msgid "STATS: "
 msgstr "STATS: "
 
 #: includes/functions.php
-#, fuzzy
-#| msgid "ERROR: Backup Path is not set or is not a directory"
 msgid "ERROR: Backup Path is not set, is not a directory, or is inside the Cacti directory"
-msgstr "ERROR: Backup Path är inte angiven eller är inte en katalog"
+msgstr "Fel: Sparningsväg är inte satt, är inte en katalog eller ligger inom Cacti-katalogen"
 
 #: includes/functions.php
 msgid "ERROR: Archive Path is not set, not an absolute path, not a directory, or inside the Cacti directory; skipping retention"
-msgstr ""
+msgstr "Varning: Arkivväg är inte satt, inte en absolut väg, inte en katalog eller ligger inom Cacti-katalogen; sparförvarning överskattas"
 
 #: includes/functions.php
 #, php-format
@@ -895,7 +873,7 @@ msgstr "VARNING: Lagringsperioden ”%s” är ogiltig; använder 30 dagar som s
 #: includes/functions.php
 #, php-format
 msgid "WARNING: Backup id %s is not inside the Archive Path; its file was not removed"
-msgstr ""
+msgstr "Varning: Backup-id %s ligger inte inom arkivvägen; filen blev inte borttagen"
 
 #: includes/functions.php
 #, php-format
@@ -910,7 +888,7 @@ msgstr "STATS: Backup körs nu sedan %s"
 #: includes/functions.php
 #, php-format
 msgid "Cacti Device id %s was not found; not added to RouterConfigs."
-msgstr "Cacti-enheten med id %s hittades inte och lades inte till i RouterConfigs."
+msgstr "Cacti-enheten med ID %s hittades inte och lades inte till i RouterConfigs."
 
 #: includes/functions.php
 #, php-format
@@ -918,10 +896,9 @@ msgid "Device '%s' is already in RouterConfigs; skipped."
 msgstr "Enheten ”%s” finns redan i RouterConfigs och hoppas över."
 
 #: includes/functions.php
-#, fuzzy, php-format
-#| msgid "Device '%s' added to RouterConfigs (disabled until an account and device type are set)."
+#, php-format
 msgid "Device '%s' was not added to RouterConfigs: its Cacti hostname '%s' is not a valid IP address or host name."
-msgstr "Enheten ”%s” lades till i RouterConfigs (inaktiverad tills konto och enhetstyp har angetts)."
+msgstr "Enheten '%s' lades inte till i RouterConfigs: dess Cacti-hostnamn '%s' är inte ett giltigt IP-adress eller värdnamn."
 
 #: includes/functions.php
 #, php-format
@@ -945,7 +922,7 @@ msgstr "Maskeringsblock på rad %d i den nya säkerhetskopian avslutades aldrig.
 
 #: includes/functions.php
 msgid "ERROR: The Archive Path is not set, not an absolute path, not a directory, or inside the Cacti directory"
-msgstr ""
+msgstr "Fel: Arkivvägen är inte satt, inte en absolut väg, inte en katalog eller ligger inom Cacti-katalogen"
 
 #: includes/functions.php
 #, php-format
@@ -960,7 +937,7 @@ msgstr "FEL: Ingen TFTP-server är angiven för enheten '%s'; ange en TFTP-serve
 #: includes/functions.php
 #, php-format
 msgid "NOTICE: The login for Device '%s' was sent over unencrypted Telnet"
-msgstr ""
+msgstr "Notis: Inloggningen för enheten '%s' skickades över oskyddad Telnet"
 
 #: includes/functions.php
 #, php-format
@@ -968,10 +945,9 @@ msgid "ERROR: SSH host key verification failed for Device '%s'; refusing to send
 msgstr "FEL: Verifiering av SSH-värdnyckeln för enheten ”%s” misslyckades; vägrar skicka autentiseringsuppgifter eller återgå till Telnet"
 
 #: includes/functions.php
-#, fuzzy, php-format
-#| msgid "ERROR: SSH connection failed for Device '%s'; Telnet fallback is disabled while SSH host key verification is enabled"
+#, php-format
 msgid "ERROR: SSH connection failed for Device '%s'; it is not retried over Telnet unless 'Allow Telnet Fallback' is checked and 'Verify SSH Host Keys' is unchecked"
-msgstr "FEL: SSH-anslutningen för enheten ”%s” misslyckades; återgång till Telnet är inaktiverad medan verifiering av SSH-värdnycklar är aktiverad"
+msgstr "Fel: SSH-anslutningen till enheten '%s' misslyckades. Ett nytt försök via Telnet görs bara om 'Tillåt återgång till Telnet' är markerat och 'Verifiera SSH-värdnycklar' är avmarkerat."
 
 #: includes/functions.php
 #, php-format
@@ -1184,7 +1160,7 @@ msgstr "Tillbaka"
 
 #: router-accounts.php
 msgid "The credentials were not saved: $routerconfigs_secret_key is set in include/config.php, but it is shorter than 16 characters or the PHP sodium extension is not available."
-msgstr ""
+msgstr "Autentiseringens uppgifter kunde inte sparas: $routerconfigs_secret_key är satt i include/config.php, men är kortare än 16 tecken eller PHP-sodium-utvidgningen är inte tillgänglig."
 
 #: router-accounts.php
 #, php-format
@@ -1347,24 +1323,22 @@ msgstr "Fel, du måste ha säkerhetskopior för varje enhet."
 #: router-compare.php
 #, php-format
 msgid "Unable to find backup id %s"
-msgstr ""
+msgstr "Kunde inte hitta backup-id %s"
 
 #: router-compare.php
-#, fuzzy, php-format
-#| msgid "File path validation failed"
+#, php-format
 msgid "File path validation failed for backup id %s"
-msgstr "Validering av filsökväg misslyckades"
+msgstr "Validering av filsökväg misslyckades för backup-id %s"
 
 #: router-compare.php
 #, php-format
 msgid "File '%s' (%s) missing"
-msgstr ""
+msgstr "Filen '%s' (%s) saknas"
 
 #: router-compare.php
-#, fuzzy, php-format
-#| msgid "File '%s' failed to load"
+#, php-format
 msgid "File '%s' (%s) failed to load"
-msgstr "Filen '%s' kunde inte laddas"
+msgstr "Filen '%s' (%s) kunde inte laddas"
 
 #: router-devices.php
 #, php-format
@@ -1448,7 +1422,7 @@ msgstr "Värdnamnet är ogiltigt. Använd endast bokstäver, siffror, mellanslag
 
 #: router-devices.php
 msgid "The IP Address is required, and it and the TFTP Server must be a host name or IP address without spaces."
-msgstr ""
+msgstr "IP-adressen är obligatorisk, och både IP-adressen och TFTP-servern måste vara namn eller IP-adress utan mellanslag."
 
 #: router-devices.php
 msgid "The selected Schedule Type or Rerun Every is not valid."
