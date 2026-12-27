@@ -4,7 +4,7 @@
 # FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
 #
 msgid ""
-msgstr "Project-Id-Version: \nReport-Msgid-Bugs-To: developers@cacti.net\nPOT-Creation-Date: 2026-12-17 05:53-0800\nPO-Revision-Date: 2026-12-26 12:11+0000\nLast-Translator: Daniel Nylander <daniel@danielnylander.se>\nLanguage-Team: Swedish <https://translate.cacti.net/projects/cacti/routerconfigs/sv/>\nLanguage: sv-SE\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nPlural-Forms: nplurals=2; plural=n != 1;\nX-Generator: Weblate 5.11.4\n"
+msgstr "Project-Id-Version: \nReport-Msgid-Bugs-To: developers@cacti.net\nPOT-Creation-Date: 2026-12-17 05:53-0800\nPO-Revision-Date: 2026-12-27 13:18+0000\nLast-Translator: Daniel Nylander <daniel@danielnylander.se>\nLanguage-Team: Swedish <https://translate.cacti.net/projects/cacti/routerconfigs/sv/>\nLanguage: sv-SE\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nPlural-Forms: nplurals=2; plural=n != 1;\nX-Generator: Weblate 5.11.4\n"
 
 #: includes/arrays.php
 msgid "Delete"
@@ -947,7 +947,7 @@ msgstr "FEL: Verifiering av SSH-värdnyckeln för enheten ”%s” misslyckades;
 #: includes/functions.php
 #, php-format
 msgid "ERROR: SSH connection failed for Device '%s'; it is not retried over Telnet unless 'Allow Telnet Fallback' is checked and 'Verify SSH Host Keys' is unchecked"
-msgstr "Fel: SSH-anslutningen till enheten '%s' misslyckades. Ett nytt försök via Telnet görs bara om 'Tillåt återgång till Telnet' är markerat och 'Verifiera SSH-värdnycklar' är avmarkerat."
+msgstr "Fel: SSH-anslutningen till enheten '%s' misslyckades. Ett nytt försök via Telnet görs bara om 'Tillåt återgång till Telnet' är markerat och 'Verifiera SSH-värdnycklar' är avmarkerat"
 
 #: includes/functions.php
 #, php-format
