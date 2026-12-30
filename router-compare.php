@@ -403,5 +403,5 @@ function compare_backup_lines(array $backup, $id) {
 
 	$lines = @file($path, FILE_IGNORE_NEW_LINES);
 
-	return $lines === false ? [__('File \'%s\' (%s) failed to load', $path, $id, 'routerconfigs')] : $lines;
+	return $lines === false ? [__('File \'%s\' (%s) failed to load', $path, $id, 'routerconfigs')] : array_map(fn ($line) => rtrim($line, "\r"), $lines);
 }

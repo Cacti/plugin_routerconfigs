@@ -1356,6 +1356,19 @@ function plugin_routerconfigs_is_text_config($content): bool {
 }
 
 /**
+ * Splits a stored configuration into lines for a comparison, whatever its
+ * line endings are. Earlier releases added a carriage return to each line
+ * they archived, so a line of an older backup can end with two of them.
+ *
+ * @param string $content The configuration content.
+ *
+ * @return array<int, string> The lines without their line endings.
+ */
+function plugin_routerconfigs_config_lines(string $content): array {
+	return explode("\n", preg_replace('/\r+\n/', "\n", $content) ?? $content);
+}
+
+/**
  * Parses the Diff Exclude Patterns setting (one regular expression per
  * line) into a list of non-empty trimmed patterns, dropping blank lines.
  *
@@ -1800,8 +1813,8 @@ function plugin_routerconfigs_device_config_diff($device_id, array $patterns, in
 		return '';
 	}
 
-	$old_lines = explode("\n", str_replace("\r\n", "\n", $old));
-	$new_lines = explode("\n", str_replace("\r\n", "\n", $new));
+	$old_lines = plugin_routerconfigs_config_lines($old);
+	$new_lines = plugin_routerconfigs_config_lines($new);
 	$old_open  = 0;
 	$new_open  = 0;
 	$shown     = null;
@@ -2173,7 +2186,11 @@ function plugin_routerconfigs_download_config(&$device, $backuptime, $buffer_deb
 		$connection->Log("WARNING: A new file appeared at $readname while the backup was read");
 	}
 
-	if ($devicetype['checkendinconfig'] == 'on' && !plugin_routerconfigs_check_config($data)) {
+	// The archive holds the bytes the device sent. Only this copy, which is
+	// read line by line below, has its line endings converted.
+	$text = preg_replace('/\r\n?|\n/', "\r\n", $data) ?? $data;
+
+	if ($devicetype['checkendinconfig'] == 'on' && !plugin_routerconfigs_check_config($text)) {
 		$connection->error(5);
 		plugin_routerconfigs_save_error($device['id'], $connection);
 		plugin_routerconfigs_save_debug($device, $connection);
@@ -2188,8 +2205,7 @@ function plugin_routerconfigs_download_config(&$device, $backuptime, $buffer_deb
 		$connection->Log('DEBUG: Configuration end check was not performed');
 	}
 
-	$data       = str_replace("\n", "\r\n", $data);
-	$data2      = explode("\r\n", $data);
+	$data2      = explode("\r\n", $text);
 	$lastchange = '';
 	$lastuser   = '';
 
@@ -2251,7 +2267,7 @@ function plugin_routerconfigs_download_config(&$device, $backuptime, $buffer_deb
 
 	$connection->Log('DEBUG: Configuration Data Length ' . strlen($data));
 
-	if (strlen($data) > 100) {
+	if (strlen($text) > 100) {
 		$connection->Log("DEBUG: Checking backup directory exists: $archivepath");
 
 		// The dated and per-device folders must stay inside the archive root

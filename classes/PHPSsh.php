@@ -149,10 +149,10 @@ class PHPSsh extends PHPShellConnection implements ShellSsh {
 
 	/**
 	 * Runs $command on an exec channel, reads its output until the device
-	 * closes the channel, and writes it to $destination with Unix line
-	 * endings, since the backup flow adds its own CRLFs. The capture limit
-	 * bounds the whole read, so a command that never finishes, or keeps
-	 * producing output, fails rather than running on. The file is written
+	 * closes the channel, and writes it to $destination as received. The
+	 * capture limit bounds the whole read, so a command that never
+	 * finishes, or keeps producing output, fails rather than running on.
+	 * The file is written
 	 * under a temporary name and renamed into place only once it is
 	 * complete, so a failed write never leaves a partial file for the backup
 	 * flow to archive.
@@ -231,8 +231,6 @@ class PHPSsh extends PHPShellConnection implements ShellSsh {
 
 			return false;
 		}
-
-		$output = preg_replace('/\r\n?/', "\n", $output) ?? $output;
 
 		$this->Log('DEBUG: Captured ' . strlen($output) . ' bytes');
 
