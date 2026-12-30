@@ -118,6 +118,45 @@ it('claims the backup run lock with one conditional update', function () {
 	expect(plugin_routerconfigs_acquire_lock(false, 100000))->toBeFalse();
 });
 
+it('retries a device that was never backed up, and renews the run lock for each device', function () {
+	$now = time();
+	$db  = new PDO('sqlite::memory:');
+	$db->exec('CREATE TABLE plugin_routerconfigs_devices (id INT, enabled TEXT, hostname TEXT, ipaddress TEXT, sched_type INT, lastbackup INT, nextattempt INT)');
+
+	// 1 is due and was never backed up, 2 is due, 3 is not due yet, 4 was backed up since.
+	$db->exec("INSERT INTO plugin_routerconfigs_devices VALUES
+		(1, 'on', 'a', '', 2, NULL, $now - 60), (2, 'on', 'b', '', 2, 5, $now - 60),
+		(3, 'on', 'c', '', 2, NULL, $now + 60), (4, 'on', 'd', '', 2, $now - 30, $now - 60), (5, 'on', 'e', '', 2, NULL, NULL)");
+
+	$GLOBALS['__stub_overrides'] = [
+		'read_config_option'      => fn ($name, $force = false) => match ($name) {
+			'routerconfigs_backup_path' => sys_get_temp_dir(),
+			'routerconfigs_retry'       => '1',
+			default                     => '',
+		},
+		'db_affected_rows'        => fn () => 1,
+		'db_fetch_assoc_prepared' => function ($sql, $params) use ($db) {
+			$query = $db->prepare($sql);
+			$query->execute($params);
+
+			return $query->fetchAll(PDO::FETCH_ASSOC);
+		},
+		// The run ends with exit, so leave it after the last device.
+		'db_fetch_cell_prepared'  => fn ($sql, $params = []) => str_contains($sql, 'COUNT(*)') ? throw new RuntimeException('after the devices') : '',
+	];
+
+	expect(fn () => plugin_routerconfigs_download(true))->toThrow(RuntimeException::class, 'after the devices');
+
+	$calls = array_map(fn ($call) => match (true) {
+		str_starts_with($call['sql'], 'UPDATE settings') => 'lock',
+		str_contains($call['sql'], 'SET lastattempt') => $call['params'][2],
+		default                                       => null,
+	}, array_filter($GLOBALS['__test_db_calls'], fn ($call) => $call['fn'] === 'db_execute_prepared'));
+
+	// The first two take the lock.
+	expect(array_values(array_filter($calls)))->toBe(['lock', 'lock', 'lock', 1, 'lock', 2]);
+});
+
 it('takes the backup run lock unconditionally for a forced run', function () {
 	$GLOBALS['__stub_overrides']['db_affected_rows'] = fn () => 0;
 

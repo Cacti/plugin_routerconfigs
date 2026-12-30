@@ -221,7 +221,7 @@ function plugin_routerconfigs_download($retry = false, $force = false, $devices 
 			$scheduled = true;
 
 			if ($retry) {
-				$sqlwhere  = 'AND nextattempt > lastbackup AND nextattempt <= ?';
+				$sqlwhere  = 'AND nextattempt > IFNULL(lastbackup, 0) AND nextattempt <= ?';
 				$sqlparams = [$stime];
 			} else {
 				$sqlwhere  = 'AND (nextbackup <= ? OR nextbackup IS NULL)';
@@ -248,6 +248,11 @@ function plugin_routerconfigs_download($retry = false, $force = false, $devices 
 
 		if (cacti_sizeof($devices)) {
 			foreach ($devices as $device) {
+				// A long run stays the only one; a manual run holds no lock.
+				if (!$manual) {
+					plugin_routerconfigs_renew_lock(time());
+				}
+
 				$t = time();
 				plugin_routerconfigs_log(__('DEBUG: Attempting download for %s', $device['hostname'], 'routerconfigs'));
 				$found = plugin_routerconfigs_download_config($device, $stime, $buffer_debug, $scheduled);
@@ -733,6 +738,19 @@ function plugin_routerconfigs_acquire_lock($force, $now) {
 	cacti_log(__('STATS: Backup now running since %s',$datetime->format('Y-m-d H:i:s'),'routerconfigs'), plugin_routerconfigs_log_output(),'RCONFIG');
 
 	return true;
+}
+
+/**
+ * Renews the backup run lock, so that it does not go stale while a run with
+ * many devices takes longer than the 2 hours after which another run may take
+ * it. Called from plugin_routerconfigs_download() for each device.
+ *
+ * @param int $now The current Unix time.
+ *
+ * @return void
+ */
+function plugin_routerconfigs_renew_lock(int $now): void {
+	db_execute_prepared('UPDATE settings SET value = ? WHERE name = ?', [$now, 'plugin_routerconfigs_running']);
 }
 
 /**
