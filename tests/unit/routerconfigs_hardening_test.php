@@ -124,9 +124,17 @@ it('retries a device that was never backed up, and renews the run lock for each 
 	$db->exec('CREATE TABLE plugin_routerconfigs_devices (id INT, enabled TEXT, hostname TEXT, ipaddress TEXT, sched_type INT, lastbackup INT, nextattempt INT)');
 
 	// 1 is due and was never backed up, 2 is due, 3 is not due yet, 4 was backed up since.
-	$db->exec("INSERT INTO plugin_routerconfigs_devices VALUES
-		(1, 'on', 'a', '', 2, NULL, $now - 60), (2, 'on', 'b', '', 2, 5, $now - 60),
-		(3, 'on', 'c', '', 2, NULL, $now + 60), (4, 'on', 'd', '', 2, $now - 30, $now - 60), (5, 'on', 'e', '', 2, NULL, NULL)");
+	$insert = $db->prepare("INSERT INTO plugin_routerconfigs_devices VALUES (?, 'on', ?, '', 2, ?, ?)");
+
+	foreach ([
+		[1, 'a', null, $now - 60],
+		[2, 'b', 5, $now - 60],
+		[3, 'c', null, $now + 60],
+		[4, 'd', $now - 30, $now - 60],
+		[5, 'e', null, null],
+	] as $device) {
+		$insert->execute($device);
+	}
 
 	$GLOBALS['__stub_overrides'] = [
 		'read_config_option'      => fn ($name, $force = false) => match ($name) {
