@@ -531,12 +531,33 @@ function plugin_routerconfigs_retention() {
 		[$time]);
 
 	if (cacti_sizeof($backups)) {
-		$ids = [];
+		$ids    = [];
+		$shared = [];
+
+		// Earlier releases could store one file for several backups. Such a file
+		// is removed with the last of its rows, not while a kept row needs it.
+		$repeated = db_fetch_assoc_prepared('SELECT MIN(directory) AS directory, MIN(filename) AS filename, COUNT(*) AS total
+			FROM plugin_routerconfigs_backups
+			GROUP BY BINARY directory, BINARY filename
+			HAVING COUNT(*) > 1', []);
+
+		if (!is_array($repeated)) {
+			return;
+		}
+
+		foreach ($repeated as $row) {
+			$shared[$row['directory'] . '/' . $row['filename']] = (int) $row['total'];
+		}
 
 		foreach ($backups as $backup) {
 			$path = plugin_routerconfigs_backup_path($backup, false);
+			$name = $backup['directory'] . '/' . $backup['filename'];
 
-			if ($path === false) {
+			$shared[$name] = ($shared[$name] ?? 1) - 1;
+
+			if ($shared[$name] > 0) {
+				plugin_routerconfigs_log('DEBUG: Backup id ' . $backup['id'] . ' shares its file with another backup; the file was not removed');
+			} elseif ($path === false) {
 				plugin_routerconfigs_log(__('WARNING: Backup id %s is not inside the Archive Path; its file was not removed', $backup['id'], 'routerconfigs'));
 			} elseif (is_file($path) || is_link($path)) {
 				@unlink($path);
@@ -912,6 +933,55 @@ function plugin_routerconfigs_staging_dir($parent) {
 	$dir = rtrim($parent, '/' . DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . '.rc-stage-' . bin2hex(random_bytes(8));
 
 	return @mkdir($dir, 0700) ? $dir : false;
+}
+
+/**
+ * Reserves an unused name in an archive directory for a new backup, so that
+ * no backup ever replaces another one. The name is the device name and the
+ * time to the minute. When a file or a stored backup already has that name,
+ * for example because two devices report the same host name, the device id
+ * is added, and then a number. The empty file that reserves the name is
+ * created exclusively, so a concurrent run cannot get the same one; the
+ * caller renames the finished backup over it or removes it.
+ *
+ * @param string     $directory The archive directory, with a trailing slash.
+ * @param string     $name      The device name and time.
+ * @param int|string $device_id The device id.
+ *
+ * @return string|false The reserved path, or false when no file could be
+ *                      created.
+ */
+function plugin_routerconfigs_archive_reserve($directory, $name, $device_id) {
+	if (!is_dir($directory) || !is_writable($directory)) {
+		return false;
+	}
+
+	clearstatcache();
+
+	for ($i = 0; $i < 100; $i++) {
+		$path = $directory . $name . ($i > 0 ? '-' . $device_id : '') . ($i > 1 ? '-' . $i : '');
+
+		// A row whose file is gone keeps its name, or it would show this backup.
+		// The name holds the time, so only recent rows can have it: two hours
+		// cover the hour that repeats when daylight saving time ends.
+		$used = db_fetch_cell_prepared('SELECT COUNT(*)
+			FROM plugin_routerconfigs_backups
+			WHERE directory = ?
+			AND filename = ?
+			AND btime > ?',
+			[dirname($path), basename($path), time() - 7200]);
+
+		// Mode 'x' fails when another run has created the file since the check.
+		$file = $used > 0 || file_exists($path) || is_link($path) ? false : @fopen($path, 'x');
+
+		if ($file !== false) {
+			fclose($file);
+
+			return $path;
+		}
+	}
+
+	return false;
 }
 
 /**
@@ -2287,27 +2357,25 @@ function plugin_routerconfigs_download_config(&$device, $backuptime, $buffer_deb
 			$connection->Log("ERROR: Failed to create backup directory: $archivepath");
 		} else {
 			$date     = date('Y-m-d-Hi');
-			$savename = "$archivepath$filename-$date";
+			$savename = plugin_routerconfigs_archive_reserve($archivepath, "$filename-$date", $device['id']);
 			$connection->Log("DEBUG: Attempting to backup to filename '$savename'");
 
-			clearstatcache();
-
-			if (file_exists($savename)) {
-				$connection->Log("WARNING: Overwriting existing file '$savename'");
-			}
-
 			// Write in a private staging directory and rename the finished file
-			// over the destination, so a link planted at the predictable name
-			// is replaced rather than written through. The archive keeps its
+			// over the reserved name, so a link put there in the meantime is
+			// replaced rather than written through. The archive keeps its
 			// usual permissions, since the web server may read it as another user.
 			$staging = plugin_routerconfigs_staging_dir($archivepath);
 			$staged  = $staging === false ? false : $staging . DIRECTORY_SEPARATOR . 'archive';
-			$file    = $staged !== false && @file_put_contents($staged, $data) === strlen($data) && plugin_routerconfigs_staging_publish($staged, $savename, null);
+			$file    = $savename !== false && $staged !== false && @file_put_contents($staged, $data) === strlen($data) && plugin_routerconfigs_staging_publish($staged, $savename, null);
 
 			plugin_routerconfigs_staging_remove($staging);
 
 			if ($file === false) {
-				$connection->Log("ERROR: Failed to write file '$savename'");
+				$connection->Log("ERROR: Failed to write file '$archivepath$filename-$date'");
+
+				if ($savename !== false) {
+					@unlink($savename);
+				}
 			} else {
 				clearstatcache();
 				$filesize = @filesize("$savename");

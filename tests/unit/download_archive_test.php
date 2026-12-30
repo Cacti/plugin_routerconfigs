@@ -160,6 +160,60 @@ afterEach(function () {
 	rmdir($this->root);
 });
 
+it('keeps one file for each backup when devices report the same host name in the same minute', function () {
+	$configs = [
+		2 => "hostname Switch\n! device two\n" . $this->body,
+		3 => "hostname Switch\n! device three\n" . $this->body,
+	];
+	$stored = [];
+
+	foreach ($configs as $id => $config) {
+		$backup = rc_archive_backup($id, $config);
+
+		expect($backup['result'])->toBeTrue();
+		$stored[$id] = $backup['stored'];
+	}
+
+	// A second backup of the same device must not replace the first either.
+	$again = rc_archive_backup(3, $configs[3] . "! later\n");
+
+	expect($again['device']['lastfile'])->toEndWith('/' . $again['stored']['filename'])
+		->and(plugin_routerconfigs_read_backup_file($stored[2]))->toBe($configs[2])
+		->and(plugin_routerconfigs_read_backup_file($stored[3]))->toBe($configs[3])
+		->and(plugin_routerconfigs_read_backup_file($again['stored']))->toBe($configs[3] . "! later\n")
+		->and($stored[2]['filename'])->toMatch('/^Switch-\d{4}-\d\d-\d\d-\d{4}$/')
+		->and($stored[3]['filename'])->toMatch('/^Switch-\d{4}-\d\d-\d\d-\d{4}(-3)?$/');
+});
+
+it('does not give a new backup the name of a stored one whose file is gone', function () {
+	$first = rc_archive_backup(2, "hostname Switch\n! device two\n" . $this->body);
+	unlink($first['device']['lastfile']);
+
+	$second = rc_archive_backup(3, "hostname Switch\n! device three\n" . $this->body);
+
+	expect($second['result'])->toBeTrue()
+		->and($second['stored']['filename'])->not->toBe($first['stored']['filename'])
+		->and(plugin_routerconfigs_read_backup_file($first['stored']))->toBeFalse();
+});
+
+it('never replaces a file or link that is already in the archive directory', function () {
+	file_put_contents($this->root . '/archive/Switch', 'kept');
+	symlink($this->root . '/nowhere', $this->root . '/archive/Switch-9');
+
+	expect(plugin_routerconfigs_archive_reserve($this->root . '/archive/', 'Switch', 9))->toBe($this->root . '/archive/Switch-9-2')
+		->and(file_get_contents($this->root . '/archive/Switch'))->toBe('kept')
+		->and(file_exists($this->root . '/nowhere'))->toBeFalse();
+});
+
+it('gives up when no archive name can be reserved', function () {
+	expect(plugin_routerconfigs_archive_reserve($this->root . '/missing/', 'Switch', 1))->toBeFalse();
+
+	$GLOBALS['__stub_overrides']['db_fetch_cell_prepared'] = fn () => 1;
+
+	expect(plugin_routerconfigs_archive_reserve($this->root . '/archive/', 'Switch', 1))->toBeFalse()
+		->and(glob($this->root . '/archive/*'))->toBe([]);
+});
+
 it('stores the bytes the device sent', function (string $config) {
 	$backup = rc_archive_backup(4, $config);
 

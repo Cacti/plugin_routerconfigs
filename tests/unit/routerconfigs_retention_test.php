@@ -51,6 +51,10 @@ function rc_retention_capture($keep_inactive) {
 	};
 
 	$GLOBALS['__stub_overrides']['db_fetch_assoc_prepared'] = function ($sql, $params) use (&$captured, $dir, $file) {
+		if (str_contains($sql, 'GROUP BY')) {
+			return [];
+		}
+
 		$captured = $sql;
 
 		return [['id' => 7, 'directory' => $dir, 'filename' => $file]];
@@ -98,7 +102,7 @@ it('keeps a file outside the archive directory but still drops its row', functio
 		};
 	};
 
-	$GLOBALS['__stub_overrides']['db_fetch_assoc_prepared'] = fn ($sql, $params) => [
+	$GLOBALS['__stub_overrides']['db_fetch_assoc_prepared'] = fn ($sql, $params) => str_contains($sql, 'GROUP BY') ? [] : [
 		['id' => 9, 'directory' => $outside, 'filename' => 'victim.cfg'],
 	];
 
@@ -115,6 +119,45 @@ it('keeps a file outside the archive directory but still drops its row', functio
 	rmdir($outside);
 	rmdir($archive);
 });
+
+it('removes a file that several backups share with the last of them only', function ($repeated, bool $first, bool $last) {
+	$archive = sys_get_temp_dir() . '/rc-retention-shared-' . uniqid();
+	mkdir($archive);
+	touch($archive . '/Switch');
+
+	$GLOBALS['__stub_overrides']['read_config_option'] = fn ($name, $force = false) => match ($name) {
+		'routerconfigs_backup_path', 'routerconfigs_archive_path' => $archive,
+		'routerconfigs_retention' => 30,
+		default => '',
+	};
+
+	$expired = [['id' => 1, 'directory' => $archive, 'filename' => 'Switch']];
+
+	$GLOBALS['__stub_overrides']['db_fetch_assoc_prepared'] = function ($sql, $params) use (&$expired, $repeated, $archive) {
+		if (!str_contains($sql, 'GROUP BY')) {
+			return $expired;
+		}
+
+		return $repeated === false ? false : [['directory' => $archive, 'filename' => 'Switch', 'total' => $repeated]];
+	};
+
+	plugin_routerconfigs_retention();
+	clearstatcache();
+	expect(file_exists($archive . '/Switch'))->toBe($first);
+
+	$expired[] = ['id' => 2, 'directory' => $archive, 'filename' => 'Switch'];
+
+	plugin_routerconfigs_retention();
+	clearstatcache();
+	expect(file_exists($archive . '/Switch'))->toBe($last);
+
+	array_map(unlink(...), glob($archive . '/*') ?: []);
+	rmdir($archive);
+})->with([
+	'two rows share it'       => [2, true, false],
+	'a third row is kept'     => [3, true, true],
+	'the count is unreadable' => [false, true, true],
+]);
 
 it('returns without touching backups when the backup or archive path is unusable', function (string $backup, string $archive) {
 	$GLOBALS['__stub_overrides']['read_config_option'] = function ($name, $force = false) use ($backup, $archive) {

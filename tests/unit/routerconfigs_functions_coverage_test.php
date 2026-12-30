@@ -47,7 +47,7 @@ it('deletes aged-out backups and their rows during retention', function () {
 		return '';
 	};
 
-	$GLOBALS['__stub_overrides']['db_fetch_assoc_prepared'] = fn ($sql, $params) => [
+	$GLOBALS['__stub_overrides']['db_fetch_assoc_prepared'] = fn ($sql, $params) => str_contains($sql, 'GROUP BY') ? [] : [
 		['id' => 1, 'directory' => $dir, 'filename' => $file],
 	];
 
