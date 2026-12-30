@@ -251,3 +251,12 @@ it('reads the host name whatever the line endings are', function (string $newlin
 
 	expect($backup['stored']['filename'])->toStartWith('core1-');
 })->with(['LF' => ["\n"], 'CRLF' => ["\r\n"], 'CR' => ["\r"]]);
+
+it('reports a reply that is too short to be a configuration as a failure', function () {
+	$backup = rc_archive_backup(6, "% Authorization failed.\n");
+
+	expect($backup['result'])->toBeFalse()
+		->and($backup['stored'])->toBe([])
+		->and($backup['error'])->toContain('too short')
+		->and(glob($this->root . '/archive/*'))->toBe([]);
+});

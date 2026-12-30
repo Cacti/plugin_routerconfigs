@@ -2415,6 +2415,13 @@ function plugin_routerconfigs_download_config(&$device, $backuptime, $buffer_deb
 				}
 			}
 		}
+	} else {
+		$fail_msg = __("ERROR: The reply of Device '%s' is too short to be a configuration", $device['hostname'], 'routerconfigs');
+		$connection->Log($fail_msg);
+		plugin_routerconfigs_save_error($device['id'], null, $fail_msg);
+		plugin_routerconfigs_save_debug($device, $connection);
+
+		return false;
 	}
 
 	if ($file === false) {
