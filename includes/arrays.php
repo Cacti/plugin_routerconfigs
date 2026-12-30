@@ -557,7 +557,7 @@ $rc_settings = [
 	],
 	'routerconfigs_retention' => [
 		'friendly_name' => __('Retention Period', 'routerconfigs'),
-		'description'   => __('The number of days to retain old backups.', 'routerconfigs'),
+		'description'   => __('The number of days to retain old backups. The newest backup of each device in the device list is always kept.', 'routerconfigs'),
 		'method'        => 'drop_array',
 		'default'       => '30',
 		'array'         => $rc_schedules_retention,

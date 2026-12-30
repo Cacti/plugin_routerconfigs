@@ -473,7 +473,8 @@ function plugin_routerconfigs_message_devicetable(&$message, $devices, $failed) 
 /**
  * Deletes backup files (and their plugin_routerconfigs_backups rows)
  * older than the configured retention period (clamped to the plugin's
- * supported min/max range, defaulting to 30 days if out of range).
+ * supported min/max range, defaulting to 30 days if out of range). The
+ * newest usable backup of every device in the device list is kept.
  * Called from plugin_routerconfigs_download() after each backup cycle
  * completes.
  *
@@ -525,10 +526,12 @@ function plugin_routerconfigs_retention() {
 	// Select the rows to purge once, then delete those exact ids, so the file
 	// removal and the row deletion always act on the same snapshot even if a
 	// device's enabled state changes between the two statements.
-	$backups = db_fetch_assoc_prepared('SELECT id, directory, filename
+	$backups = db_fetch_assoc_prepared('SELECT id, device, directory, filename
 		FROM plugin_routerconfigs_backups
 		WHERE btime < ?' . $device_filter,
 		[$time]);
+
+	$backups = plugin_routerconfigs_retention_expired(is_array($backups) ? $backups : []);
 
 	if (cacti_sizeof($backups)) {
 		$ids    = [];
@@ -570,6 +573,58 @@ function plugin_routerconfigs_retention() {
 			WHERE id IN (' . implode(',', array_fill(0, cacti_count($ids), '?')) . ')',
 			$ids);
 	}
+}
+
+/**
+ * Takes the newest usable backup of each device out of a list of backups that
+ * are older than the retention period. A device that cannot be reached gets no
+ * new backup, so its last configuration must not expire. A backup is usable
+ * when its file exists in the archive and is not empty. Backups of a device
+ * that has been removed from the device list are not kept here. Called from
+ * plugin_routerconfigs_retention().
+ *
+ * @param array<int, array<string, mixed>> $backups The backups that are old enough
+ *                                                  to be removed.
+ *
+ * @return array<int, array<string, mixed>> The backups to remove; none of a device
+ *                                          whose backups cannot be read.
+ */
+function plugin_routerconfigs_retention_expired(array $backups): array {
+	$expired = [];
+
+	foreach (array_unique(array_column($backups, 'device')) as $device) {
+		$stored = db_fetch_assoc_prepared('SELECT b.id, b.directory, b.filename
+			FROM plugin_routerconfigs_backups AS b
+			INNER JOIN plugin_routerconfigs_devices AS d
+			ON d.id = b.device
+			WHERE b.device = ?
+			ORDER BY b.btime DESC, b.id DESC',
+			[$device]);
+
+		if (!is_array($stored)) {
+			continue;
+		}
+
+		$keep = 0;
+
+		foreach ($stored as $backup) {
+			$path = plugin_routerconfigs_backup_path($backup);
+
+			if ($path !== false && is_file($path) && filesize($path) > 0) {
+				$keep = $backup['id'];
+
+				break;
+			}
+		}
+
+		foreach ($backups as $backup) {
+			if ($backup['device'] == $device && $backup['id'] != $keep) {
+				$expired[] = $backup;
+			}
+		}
+	}
+
+	return $expired;
 }
 
 /**

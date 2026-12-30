@@ -51,13 +51,13 @@ function rc_retention_capture($keep_inactive) {
 	};
 
 	$GLOBALS['__stub_overrides']['db_fetch_assoc_prepared'] = function ($sql, $params) use (&$captured, $dir, $file) {
-		if (str_contains($sql, 'GROUP BY')) {
+		if (str_contains($sql, 'GROUP BY') || str_contains($sql, 'ORDER BY')) {
 			return [];
 		}
 
 		$captured = $sql;
 
-		return [['id' => 7, 'directory' => $dir, 'filename' => $file]];
+		return [['id' => 7, 'device' => 1, 'directory' => $dir, 'filename' => $file]];
 	};
 
 	plugin_routerconfigs_retention();
@@ -103,7 +103,7 @@ it('keeps a file outside the archive directory but still drops its row', functio
 	};
 
 	$GLOBALS['__stub_overrides']['db_fetch_assoc_prepared'] = fn ($sql, $params) => str_contains($sql, 'GROUP BY') ? [] : [
-		['id' => 9, 'directory' => $outside, 'filename' => 'victim.cfg'],
+		['id' => 9, 'device' => 1, 'directory' => $outside, 'filename' => 'victim.cfg'],
 	];
 
 	plugin_routerconfigs_retention();
@@ -131,7 +131,7 @@ it('removes a file that several backups share with the last of them only', funct
 		default => '',
 	};
 
-	$expired = [['id' => 1, 'directory' => $archive, 'filename' => 'Switch']];
+	$expired = [['id' => 1, 'device' => 1, 'directory' => $archive, 'filename' => 'Switch']];
 
 	$GLOBALS['__stub_overrides']['db_fetch_assoc_prepared'] = function ($sql, $params) use (&$expired, $repeated, $archive) {
 		if (!str_contains($sql, 'GROUP BY')) {
@@ -145,7 +145,7 @@ it('removes a file that several backups share with the last of them only', funct
 	clearstatcache();
 	expect(file_exists($archive . '/Switch'))->toBe($first);
 
-	$expired[] = ['id' => 2, 'directory' => $archive, 'filename' => 'Switch'];
+	$expired[] = ['id' => 2, 'device' => 1, 'directory' => $archive, 'filename' => 'Switch'];
 
 	plugin_routerconfigs_retention();
 	clearstatcache();
@@ -177,3 +177,70 @@ it('returns without touching backups when the backup or archive path is unusable
 	'relative archive'   => ['/tmp', 'archive'],
 	'missing archive'    => ['/tmp', '/nonexistent-routerconfigs-archive'],
 ]);
+it('keeps the newest usable backup of a device, whatever its age', function (array $contents, array $gone) {
+	$archive = sys_get_temp_dir() . '/rc-retention-newest-' . uniqid();
+	mkdir($archive);
+
+	$GLOBALS['__stub_overrides']['read_config_option'] = fn ($name, $force = false) => match ($name) {
+		'routerconfigs_backup_path', 'routerconfigs_archive_path' => $archive,
+		'routerconfigs_retention' => 30,
+		default => '',
+	};
+
+	// Expired backups, oldest first. Device 2 is not in the device table any more.
+	$rows = array_map(fn ($id, $device) => ['id' => $id, 'device' => $device, 'directory' => $archive, 'filename' => 'f' . $id], [1, 2, 3, 4], [1, 1, 1, 2]);
+
+	foreach ($rows as $row) {
+		if (!array_key_exists($row['id'], $contents)) {
+			file_put_contents($archive . '/' . $row['filename'], 'end');
+		} elseif ($contents[$row['id']] !== null) {
+			touch($archive . '/' . $row['filename']);
+		}
+	}
+
+	$GLOBALS['__stub_overrides']['db_fetch_assoc_prepared'] = fn ($sql, $params) => match (true) {
+		str_contains($sql, 'GROUP BY') => [],
+		str_contains($sql, 'ORDER BY') => $params === [1] ? array_reverse(array_slice($rows, 0, 3)) : [],
+		default => $rows,
+	};
+
+	plugin_routerconfigs_retention();
+	clearstatcache();
+
+	$deletes = array_filter($GLOBALS['__test_db_calls'], fn ($call) => str_contains($call['sql'] ?? '', 'DELETE FROM plugin_routerconfigs_backups'));
+
+	expect(array_column($deletes, 'params'))->toBe([$gone])
+		->and(array_filter($gone, fn ($id) => file_exists($archive . '/f' . $id)))->toBe([]);
+
+	array_map(unlink(...), glob($archive . '/*') ?: []);
+	rmdir($archive);
+})->with([
+	'the newest is good'     => [[], [1, 2, 4]],
+	'the newest is empty'    => [[3 => ''], [1, 3, 4]],
+	'the newest has no file' => [[3 => null, 2 => ''], [2, 3, 4]],
+	'no backup has a file'   => [[1 => null, 2 => null, 3 => null], [1, 2, 3, 4]],
+]);
+
+it('deletes nothing when the backups of a device cannot be read', function () {
+	$file = tempnam(sys_get_temp_dir(), 'rc-retention');
+
+	$GLOBALS['__stub_overrides']['read_config_option'] = fn ($name, $force = false) => match ($name) {
+		'routerconfigs_backup_path', 'routerconfigs_archive_path' => dirname($file),
+		'routerconfigs_retention' => 30,
+		default => '',
+	};
+
+	$GLOBALS['__stub_overrides']['db_fetch_assoc_prepared'] = fn ($sql, $params) => match (true) {
+		str_contains($sql, 'GROUP BY') => [],
+		str_contains($sql, 'ORDER BY') => false,
+		default => [['id' => 1, 'device' => 1, 'directory' => dirname($file), 'filename' => basename($file)]],
+	};
+
+	plugin_routerconfigs_retention();
+	clearstatcache();
+
+	expect(file_exists($file))->toBeTrue()
+		->and(array_filter($GLOBALS['__test_db_calls'], fn ($call) => str_contains($call['sql'] ?? '', 'DELETE FROM')))->toBeEmpty();
+
+	unlink($file);
+});
