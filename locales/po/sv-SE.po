@@ -4,7 +4,19 @@
 # FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
 #
 msgid ""
-msgstr "Project-Id-Version: \nReport-Msgid-Bugs-To: developers@cacti.net\nPOT-Creation-Date: 2026-12-17 05:53-0800\nPO-Revision-Date: 2026-12-27 13:18+0000\nLast-Translator: Daniel Nylander <daniel@danielnylander.se>\nLanguage-Team: Swedish <https://translate.cacti.net/projects/cacti/routerconfigs/sv/>\nLanguage: sv-SE\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nPlural-Forms: nplurals=2; plural=n != 1;\nX-Generator: Weblate 5.11.4\n"
+msgstr ""
+"Project-Id-Version: \n"
+"Report-Msgid-Bugs-To: developers@cacti.net\n"
+"POT-Creation-Date: 2026-12-29 21:48-0800\n"
+"PO-Revision-Date: 2026-12-27 13:18+0000\n"
+"Last-Translator: Daniel Nylander <daniel@danielnylander.se>\n"
+"Language-Team: Swedish <https://translate.cacti.net/projects/cacti/routerconfigs/sv/>\n"
+"Language: sv-SE\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+"X-Generator: Weblate 5.11.4\n"
 
 #: includes/arrays.php
 msgid "Delete"
@@ -587,8 +599,8 @@ msgid "Retention Period"
 msgstr "Lagringsperiod"
 
 #: includes/arrays.php
-msgid "The number of days to retain old backups."
-msgstr "Antal dagar som gamla säkerhetskopior ska sparas."
+msgid "The number of days to retain old backups. The newest backup of each device in the device list is always kept."
+msgstr ""
 
 #: includes/arrays.php
 msgid "Keep Inactive Device Backups"
@@ -958,6 +970,11 @@ msgstr "FEL: Misslyckades med att ansluta till enhet '%s' med anslutningstyp: %s
 #, php-format
 msgid "ERROR: Failed to download '%s' to '%s' via '%s'"
 msgstr "FEL: Misslyckades med att ladda ner '%s' till '%s' via '%s'"
+
+#: includes/functions.php
+#, php-format
+msgid "ERROR: The reply of Device '%s' is too short to be a configuration"
+msgstr ""
 
 #: includes/functions.php router-devices.php
 msgid "Enabled"
@@ -1660,6 +1677,9 @@ msgstr "Routerkonfigurationer"
 #: setup.php
 msgid "Routers"
 msgstr "Routrar"
+
+#~ msgid "The number of days to retain old backups."
+#~ msgstr "Antal dagar som gamla säkerhetskopior ska sparas."
 
 #~ msgid "Your Enable Password, if required."
 #~ msgstr "Ditt lösenord för aktivering, om så krävs."
