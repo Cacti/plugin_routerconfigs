@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-17 05:53-0800\n"
+"POT-Creation-Date: 2026-12-29 21:48-0800\n"
 "PO-Revision-Date: 2026-11-25 22:36+0000\n"
 "Last-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\n"
 "Language-Team: Korean <https://translate.cacti.net/projects/cacti/routerconfigs/ko/>\n"
@@ -601,8 +601,8 @@ msgid "Retention Period"
 msgstr "보존 기간"
 
 #: includes/arrays.php
-msgid "The number of days to retain old backups."
-msgstr "오래된 백업을 보존할 일수입니다."
+msgid "The number of days to retain old backups. The newest backup of each device in the device list is always kept."
+msgstr ""
 
 #: includes/arrays.php
 msgid "Keep Inactive Device Backups"
@@ -982,6 +982,11 @@ msgstr "오류: '%s' 장치에 연결하지 못했습니다(연결 유형: %s)"
 #, php-format
 msgid "ERROR: Failed to download '%s' to '%s' via '%s'"
 msgstr "오류: '%s'을(를) '%s'(으)로 다운로드하지 못했습니다(전송 방식: '%s')"
+
+#: includes/functions.php
+#, php-format
+msgid "ERROR: The reply of Device '%s' is too short to be a configuration"
+msgstr ""
 
 #: includes/functions.php router-devices.php
 msgid "Enabled"
@@ -1686,6 +1691,9 @@ msgstr "RouterConfigs"
 #: setup.php
 msgid "Routers"
 msgstr "라우터"
+
+#~ msgid "The number of days to retain old backups."
+#~ msgstr "오래된 백업을 보존할 일수입니다."
 
 #~ msgid "Your Enable Password, if required."
 #~ msgstr "필요한 경우 Enable 비밀번호를 입력하십시오."
