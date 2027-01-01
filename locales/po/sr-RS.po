@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Cacti\n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-17 05:53-0800\n"
+"POT-Creation-Date: 2026-12-29 21:48-0800\n"
 "PO-Revision-Date: 2026-11-26 18:57+0000\n"
 "Last-Translator: Thomas Vincent <thomasvincent@gmail.com>\n"
 "Language-Team: Serbian <developers@cacti.net>\n"
@@ -599,8 +599,8 @@ msgid "Retention Period"
 msgstr "Период чувања"
 
 #: includes/arrays.php
-msgid "The number of days to retain old backups."
-msgstr "Број дана за чување старих резервних копија."
+msgid "The number of days to retain old backups. The newest backup of each device in the device list is always kept."
+msgstr ""
 
 #: includes/arrays.php
 msgid "Keep Inactive Device Backups"
@@ -980,6 +980,11 @@ msgstr "ГРЕШКА: Неуспешно повезивање са уређај�
 #, php-format
 msgid "ERROR: Failed to download '%s' to '%s' via '%s'"
 msgstr "ГРЕШКА: Неуспешно преузимање '%s' у '%s' преко '%s'"
+
+#: includes/functions.php
+#, php-format
+msgid "ERROR: The reply of Device '%s' is too short to be a configuration"
+msgstr ""
 
 #: includes/functions.php router-devices.php
 msgid "Enabled"
@@ -1684,6 +1689,9 @@ msgstr "RouterConfigs"
 #: setup.php
 msgid "Routers"
 msgstr "Рутери"
+
+#~ msgid "The number of days to retain old backups."
+#~ msgstr "Број дана за чување старих резервних копија."
 
 #~ msgid "Your Enable Password, if required."
 #~ msgstr "Ваша лозинка за омогућавање, ако је потребна."
