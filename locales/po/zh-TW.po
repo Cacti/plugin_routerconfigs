@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-17 05:53-0800\n"
+"POT-Creation-Date: 2026-12-29 21:48-0800\n"
 "PO-Revision-Date: 2026-11-25 22:36+0000\n"
 "Last-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\n"
 "Language-Team: Chinese (Traditional Han script) <https://translate.cacti.net/projects/cacti/routerconfigs/zh_Hant/>\n"
@@ -601,8 +601,8 @@ msgid "Retention Period"
 msgstr "保留期間"
 
 #: includes/arrays.php
-msgid "The number of days to retain old backups."
-msgstr "保留舊備份的天數。"
+msgid "The number of days to retain old backups. The newest backup of each device in the device list is always kept."
+msgstr ""
 
 #: includes/arrays.php
 msgid "Keep Inactive Device Backups"
@@ -982,6 +982,11 @@ msgstr "錯誤：無法連線至裝置 '%s'，使用的連線類型為：%s"
 #, php-format
 msgid "ERROR: Failed to download '%s' to '%s' via '%s'"
 msgstr "錯誤：無法將 '%s' 下載至 '%s' (透過 '%s')"
+
+#: includes/functions.php
+#, php-format
+msgid "ERROR: The reply of Device '%s' is too short to be a configuration"
+msgstr ""
 
 #: includes/functions.php router-devices.php
 msgid "Enabled"
@@ -1686,6 +1691,9 @@ msgstr "RouterConfigs"
 #: setup.php
 msgid "Routers"
 msgstr "路由器"
+
+#~ msgid "The number of days to retain old backups."
+#~ msgstr "保留舊備份的天數。"
 
 #~ msgid "Your Enable Password, if required."
 #~ msgstr "您的 Enable 密碼（如有需要）。"
