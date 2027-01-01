@@ -221,7 +221,7 @@ function plugin_routerconfigs_download($retry = false, $force = false, $devices 
 			$scheduled = true;
 
 			if ($retry) {
-				$sqlwhere  = 'AND nextattempt > lastbackup AND nextattempt <= ?';
+				$sqlwhere  = 'AND nextattempt > IFNULL(lastbackup, 0) AND nextattempt <= ?';
 				$sqlparams = [$stime];
 			} else {
 				$sqlwhere  = 'AND (nextbackup <= ? OR nextbackup IS NULL)';
@@ -248,6 +248,11 @@ function plugin_routerconfigs_download($retry = false, $force = false, $devices 
 
 		if (cacti_sizeof($devices)) {
 			foreach ($devices as $device) {
+				// A long run stays the only one; a manual run holds no lock.
+				if (!$manual) {
+					plugin_routerconfigs_renew_lock(time());
+				}
+
 				$t = time();
 				plugin_routerconfigs_log(__('DEBUG: Attempting download for %s', $device['hostname'], 'routerconfigs'));
 				$found = plugin_routerconfigs_download_config($device, $stime, $buffer_debug, $scheduled);
@@ -473,7 +478,8 @@ function plugin_routerconfigs_message_devicetable(&$message, $devices, $failed) 
 /**
  * Deletes backup files (and their plugin_routerconfigs_backups rows)
  * older than the configured retention period (clamped to the plugin's
- * supported min/max range, defaulting to 30 days if out of range).
+ * supported min/max range, defaulting to 30 days if out of range). The
+ * newest usable backup of every device in the device list is kept.
  * Called from plugin_routerconfigs_download() after each backup cycle
  * completes.
  *
@@ -525,18 +531,41 @@ function plugin_routerconfigs_retention() {
 	// Select the rows to purge once, then delete those exact ids, so the file
 	// removal and the row deletion always act on the same snapshot even if a
 	// device's enabled state changes between the two statements.
-	$backups = db_fetch_assoc_prepared('SELECT id, directory, filename
+	$backups = db_fetch_assoc_prepared('SELECT id, device, directory, filename
 		FROM plugin_routerconfigs_backups
 		WHERE btime < ?' . $device_filter,
 		[$time]);
 
+	$backups = plugin_routerconfigs_retention_expired(is_array($backups) ? $backups : []);
+
 	if (cacti_sizeof($backups)) {
-		$ids = [];
+		$ids    = [];
+		$shared = [];
+
+		// Earlier releases could store one file for several backups. Such a file
+		// is removed with the last of its rows, not while a kept row needs it.
+		$repeated = db_fetch_assoc_prepared('SELECT MIN(directory) AS directory, MIN(filename) AS filename, COUNT(*) AS total
+			FROM plugin_routerconfigs_backups
+			GROUP BY BINARY directory, BINARY filename
+			HAVING COUNT(*) > 1', []);
+
+		if (!is_array($repeated)) {
+			return;
+		}
+
+		foreach ($repeated as $row) {
+			$shared[$row['directory'] . '/' . $row['filename']] = (int) $row['total'];
+		}
 
 		foreach ($backups as $backup) {
 			$path = plugin_routerconfigs_backup_path($backup, false);
+			$name = $backup['directory'] . '/' . $backup['filename'];
 
-			if ($path === false) {
+			$shared[$name] = ($shared[$name] ?? 1) - 1;
+
+			if ($shared[$name] > 0) {
+				plugin_routerconfigs_log('DEBUG: Backup id ' . $backup['id'] . ' shares its file with another backup; the file was not removed');
+			} elseif ($path === false) {
 				plugin_routerconfigs_log(__('WARNING: Backup id %s is not inside the Archive Path; its file was not removed', $backup['id'], 'routerconfigs'));
 			} elseif (is_file($path) || is_link($path)) {
 				@unlink($path);
@@ -549,6 +578,58 @@ function plugin_routerconfigs_retention() {
 			WHERE id IN (' . implode(',', array_fill(0, cacti_count($ids), '?')) . ')',
 			$ids);
 	}
+}
+
+/**
+ * Takes the newest usable backup of each device out of a list of backups that
+ * are older than the retention period. A device that cannot be reached gets no
+ * new backup, so its last configuration must not expire. A backup is usable
+ * when its file exists in the archive and is not empty. Backups of a device
+ * that has been removed from the device list are not kept here. Called from
+ * plugin_routerconfigs_retention().
+ *
+ * @param array<int, array<string, mixed>> $backups The backups that are old enough
+ *                                                  to be removed.
+ *
+ * @return array<int, array<string, mixed>> The backups to remove; none of a device
+ *                                          whose backups cannot be read.
+ */
+function plugin_routerconfigs_retention_expired(array $backups): array {
+	$expired = [];
+
+	foreach (array_unique(array_column($backups, 'device')) as $device) {
+		$stored = db_fetch_assoc_prepared('SELECT b.id, b.directory, b.filename
+			FROM plugin_routerconfigs_backups AS b
+			INNER JOIN plugin_routerconfigs_devices AS d
+			ON d.id = b.device
+			WHERE b.device = ?
+			ORDER BY b.btime DESC, b.id DESC',
+			[$device]);
+
+		if (!is_array($stored)) {
+			continue;
+		}
+
+		$keep = 0;
+
+		foreach ($stored as $backup) {
+			$path = plugin_routerconfigs_backup_path($backup);
+
+			if ($path !== false && is_file($path) && filesize($path) > 0) {
+				$keep = $backup['id'];
+
+				break;
+			}
+		}
+
+		foreach ($backups as $backup) {
+			if ($backup['device'] == $device && $backup['id'] != $keep) {
+				$expired[] = $backup;
+			}
+		}
+	}
+
+	return $expired;
 }
 
 /**
@@ -657,6 +738,19 @@ function plugin_routerconfigs_acquire_lock($force, $now) {
 	cacti_log(__('STATS: Backup now running since %s',$datetime->format('Y-m-d H:i:s'),'routerconfigs'), plugin_routerconfigs_log_output(),'RCONFIG');
 
 	return true;
+}
+
+/**
+ * Renews the backup run lock, so that it does not go stale while a run with
+ * many devices takes longer than the 2 hours after which another run may take
+ * it. Called from plugin_routerconfigs_download() for each device.
+ *
+ * @param int $now The current Unix time.
+ *
+ * @return void
+ */
+function plugin_routerconfigs_renew_lock(int $now): void {
+	db_execute_prepared('UPDATE settings SET value = ? WHERE name = ?', [$now, 'plugin_routerconfigs_running']);
 }
 
 /**
@@ -912,6 +1006,55 @@ function plugin_routerconfigs_staging_dir($parent) {
 	$dir = rtrim($parent, '/' . DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . '.rc-stage-' . bin2hex(random_bytes(8));
 
 	return @mkdir($dir, 0700) ? $dir : false;
+}
+
+/**
+ * Reserves an unused name in an archive directory for a new backup, so that
+ * no backup ever replaces another one. The name is the device name and the
+ * time to the minute. When a file or a stored backup already has that name,
+ * for example because two devices report the same host name, the device id
+ * is added, and then a number. The empty file that reserves the name is
+ * created exclusively, so a concurrent run cannot get the same one; the
+ * caller renames the finished backup over it or removes it.
+ *
+ * @param string     $directory The archive directory, with a trailing slash.
+ * @param string     $name      The device name and time.
+ * @param int|string $device_id The device id.
+ *
+ * @return string|false The reserved path, or false when no file could be
+ *                      created.
+ */
+function plugin_routerconfigs_archive_reserve($directory, $name, $device_id) {
+	if (!is_dir($directory) || !is_writable($directory)) {
+		return false;
+	}
+
+	clearstatcache();
+
+	for ($i = 0; $i < 100; $i++) {
+		$path = $directory . $name . ($i > 0 ? '-' . $device_id : '') . ($i > 1 ? '-' . $i : '');
+
+		// A row whose file is gone keeps its name, or it would show this backup.
+		// The name holds the time, so only recent rows can have it: two hours
+		// cover the hour that repeats when daylight saving time ends.
+		$used = db_fetch_cell_prepared('SELECT COUNT(*)
+			FROM plugin_routerconfigs_backups
+			WHERE directory = ?
+			AND filename = ?
+			AND btime > ?',
+			[dirname($path), basename($path), time() - 7200]);
+
+		// Mode 'x' fails when another run has created the file since the check.
+		$file = $used > 0 || file_exists($path) || is_link($path) ? false : @fopen($path, 'x');
+
+		if ($file !== false) {
+			fclose($file);
+
+			return $path;
+		}
+	}
+
+	return false;
 }
 
 /**
@@ -1353,6 +1496,19 @@ function plugin_routerconfigs_parse_login_prompts($text): array {
  */
 function plugin_routerconfigs_is_text_config($content): bool {
 	return !str_contains((string) $content, "\0");
+}
+
+/**
+ * Splits a stored configuration into lines for a comparison, whatever its
+ * line endings are. Earlier releases added a carriage return to each line
+ * they archived, so a line of an older backup can end with two of them.
+ *
+ * @param string $content The configuration content.
+ *
+ * @return array<int, string> The lines without their line endings.
+ */
+function plugin_routerconfigs_config_lines(string $content): array {
+	return explode("\n", preg_replace('/\r+\n/', "\n", $content) ?? $content);
 }
 
 /**
@@ -1800,8 +1956,8 @@ function plugin_routerconfigs_device_config_diff($device_id, array $patterns, in
 		return '';
 	}
 
-	$old_lines = explode("\n", str_replace("\r\n", "\n", $old));
-	$new_lines = explode("\n", str_replace("\r\n", "\n", $new));
+	$old_lines = plugin_routerconfigs_config_lines($old);
+	$new_lines = plugin_routerconfigs_config_lines($new);
 	$old_open  = 0;
 	$new_open  = 0;
 	$shown     = null;
@@ -2173,7 +2329,11 @@ function plugin_routerconfigs_download_config(&$device, $backuptime, $buffer_deb
 		$connection->Log("WARNING: A new file appeared at $readname while the backup was read");
 	}
 
-	if ($devicetype['checkendinconfig'] == 'on' && !plugin_routerconfigs_check_config($data)) {
+	// The archive holds the bytes the device sent. Only this copy, which is
+	// read line by line below, has its line endings converted.
+	$text = preg_replace('/\r\n?|\n/', "\r\n", $data) ?? $data;
+
+	if ($devicetype['checkendinconfig'] == 'on' && !plugin_routerconfigs_check_config($text)) {
 		$connection->error(5);
 		plugin_routerconfigs_save_error($device['id'], $connection);
 		plugin_routerconfigs_save_debug($device, $connection);
@@ -2188,8 +2348,7 @@ function plugin_routerconfigs_download_config(&$device, $backuptime, $buffer_deb
 		$connection->Log('DEBUG: Configuration end check was not performed');
 	}
 
-	$data       = str_replace("\n", "\r\n", $data);
-	$data2      = explode("\r\n", $data);
+	$data2      = explode("\r\n", $text);
 	$lastchange = '';
 	$lastuser   = '';
 
@@ -2251,7 +2410,7 @@ function plugin_routerconfigs_download_config(&$device, $backuptime, $buffer_deb
 
 	$connection->Log('DEBUG: Configuration Data Length ' . strlen($data));
 
-	if (strlen($data) > 100) {
+	if (strlen($text) > 100) {
 		$connection->Log("DEBUG: Checking backup directory exists: $archivepath");
 
 		// The dated and per-device folders must stay inside the archive root
@@ -2271,27 +2430,25 @@ function plugin_routerconfigs_download_config(&$device, $backuptime, $buffer_deb
 			$connection->Log("ERROR: Failed to create backup directory: $archivepath");
 		} else {
 			$date     = date('Y-m-d-Hi');
-			$savename = "$archivepath$filename-$date";
+			$savename = plugin_routerconfigs_archive_reserve($archivepath, "$filename-$date", $device['id']);
 			$connection->Log("DEBUG: Attempting to backup to filename '$savename'");
 
-			clearstatcache();
-
-			if (file_exists($savename)) {
-				$connection->Log("WARNING: Overwriting existing file '$savename'");
-			}
-
 			// Write in a private staging directory and rename the finished file
-			// over the destination, so a link planted at the predictable name
-			// is replaced rather than written through. The archive keeps its
+			// over the reserved name, so a link put there in the meantime is
+			// replaced rather than written through. The archive keeps its
 			// usual permissions, since the web server may read it as another user.
 			$staging = plugin_routerconfigs_staging_dir($archivepath);
 			$staged  = $staging === false ? false : $staging . DIRECTORY_SEPARATOR . 'archive';
-			$file    = $staged !== false && @file_put_contents($staged, $data) === strlen($data) && plugin_routerconfigs_staging_publish($staged, $savename, null);
+			$file    = $savename !== false && $staged !== false && @file_put_contents($staged, $data) === strlen($data) && plugin_routerconfigs_staging_publish($staged, $savename, null);
 
 			plugin_routerconfigs_staging_remove($staging);
 
 			if ($file === false) {
-				$connection->Log("ERROR: Failed to write file '$savename'");
+				$connection->Log("ERROR: Failed to write file '$archivepath$filename-$date'");
+
+				if ($savename !== false) {
+					@unlink($savename);
+				}
 			} else {
 				clearstatcache();
 				$filesize = @filesize("$savename");
@@ -2331,6 +2488,13 @@ function plugin_routerconfigs_download_config(&$device, $backuptime, $buffer_deb
 				}
 			}
 		}
+	} else {
+		$fail_msg = __("ERROR: The reply of Device '%s' is too short to be a configuration", $device['hostname'], 'routerconfigs');
+		$connection->Log($fail_msg);
+		plugin_routerconfigs_save_error($device['id'], null, $fail_msg);
+		plugin_routerconfigs_save_debug($device, $connection);
+
+		return false;
 	}
 
 	if ($file === false) {

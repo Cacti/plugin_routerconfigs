@@ -254,14 +254,14 @@ it('reads the trimmed capture command from a device type', function () {
 	expect(plugin_routerconfigs_capture_command(false))->toBe('');
 });
 
-it('converts the device CRLF line endings so the backup flow does not double them', function () {
+it('saves the captured output with the line endings the device sent', function () {
 	$dir = routerconfigs_test_capture_dir();
 	$ssh = new RouterconfigsTestCaptureSsh(['capturecmd' => '/export']);
 
 	$ssh->test_channel = routerconfigs_test_channel("line one\r\nline two\r\nline three\r");
 
 	expect($ssh->Download('edge1', $dir))->toBeTrue();
-	expect(file_get_contents($dir . 'edge1'))->toBe("line one\nline two\nline three\n");
+	expect(file_get_contents($dir . 'edge1'))->toBe("line one\r\nline two\r\nline three\r");
 
 	routerconfigs_test_capture_cleanup($dir);
 });
