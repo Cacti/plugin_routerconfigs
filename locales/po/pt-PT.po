@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-17 05:53-0800\n"
+"POT-Creation-Date: 2026-12-29 21:48-0800\n"
 "PO-Revision-Date: 2026-11-25 22:36+0000\n"
 "Last-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\n"
 "Language-Team: Portuguese (Portugal) <https://translate.cacti.net/projects/cacti/routerconfigs/pt_PT/>\n"
@@ -601,8 +601,8 @@ msgid "Retention Period"
 msgstr "Período de Retenção"
 
 #: includes/arrays.php
-msgid "The number of days to retain old backups."
-msgstr "O número de dias para reter cópias de segurança antigas."
+msgid "The number of days to retain old backups. The newest backup of each device in the device list is always kept."
+msgstr ""
 
 #: includes/arrays.php
 msgid "Keep Inactive Device Backups"
@@ -982,6 +982,11 @@ msgstr "ERRO: Falha ao ligar ao dispositivo '%s' utilizando o tipo de ligação:
 #, php-format
 msgid "ERROR: Failed to download '%s' to '%s' via '%s'"
 msgstr "ERRO: Falha ao transferir '%s' para '%s' através de '%s'"
+
+#: includes/functions.php
+#, php-format
+msgid "ERROR: The reply of Device '%s' is too short to be a configuration"
+msgstr ""
 
 #: includes/functions.php router-devices.php
 msgid "Enabled"
@@ -1686,6 +1691,9 @@ msgstr "RouterConfigs"
 #: setup.php
 msgid "Routers"
 msgstr "Routers"
+
+#~ msgid "The number of days to retain old backups."
+#~ msgstr "O número de dias para reter cópias de segurança antigas."
 
 #~ msgid "Your Enable Password, if required."
 #~ msgstr "A sua palavra-passe Enable, se necessária."
