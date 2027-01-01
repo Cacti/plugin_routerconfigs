@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Cacti\n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-17 05:53-0800\n"
+"POT-Creation-Date: 2026-12-29 21:48-0800\n"
 "PO-Revision-Date: 2026-11-28 02:00+0000\n"
 "Last-Translator: Thomas Vincent <thomasvincent@gmail.com>\n"
 "Language-Team: Latvian <https://translate.cacti.net/projects/cacti/routerconfigs/lv/>\n"
@@ -600,8 +600,8 @@ msgid "Retention Period"
 msgstr "Saglabāšanas periods"
 
 #: includes/arrays.php
-msgid "The number of days to retain old backups."
-msgstr "Dienu skaits, cik ilgi saglabāt vecos dublējumus."
+msgid "The number of days to retain old backups. The newest backup of each device in the device list is always kept."
+msgstr ""
 
 #: includes/arrays.php
 msgid "Keep Inactive Device Backups"
@@ -981,6 +981,11 @@ msgstr "KĻŪDA: Neizdevās izveidot savienojumu ar ierīci '%s', izmantojot sav
 #, php-format
 msgid "ERROR: Failed to download '%s' to '%s' via '%s'"
 msgstr "KĻŪDA: Neizdevās lejupielādēt '%s' uz '%s', izmantojot '%s'"
+
+#: includes/functions.php
+#, php-format
+msgid "ERROR: The reply of Device '%s' is too short to be a configuration"
+msgstr ""
 
 #: includes/functions.php router-devices.php
 msgid "Enabled"
@@ -1685,6 +1690,9 @@ msgstr "RouterConfigs"
 #: setup.php
 msgid "Routers"
 msgstr "Maršrutētāji"
+
+#~ msgid "The number of days to retain old backups."
+#~ msgstr "Dienu skaits, cik ilgi saglabāt vecos dublējumus."
 
 #~ msgid "Your Enable Password, if required."
 #~ msgstr "Jūsu Enable parole, ja tā ir nepieciešama."
