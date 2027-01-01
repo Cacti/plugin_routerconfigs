@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-17 05:53-0800\n"
+"POT-Creation-Date: 2026-12-29 21:48-0800\n"
 "PO-Revision-Date: 2026-11-26 10:48+0000\n"
 "Last-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\n"
 "Language-Team: Hindi <https://translate.cacti.net/projects/cacti/routerconfigs/hi/>\n"
@@ -601,8 +601,8 @@ msgid "Retention Period"
 msgstr "प्रतिधारण अवधि"
 
 #: includes/arrays.php
-msgid "The number of days to retain old backups."
-msgstr "पुराने बैकअप को बनाए रखने के लिए दिनों की संख्या।"
+msgid "The number of days to retain old backups. The newest backup of each device in the device list is always kept."
+msgstr ""
 
 #: includes/arrays.php
 msgid "Keep Inactive Device Backups"
@@ -982,6 +982,11 @@ msgstr "त्रुटि: डिवाइस '%s' से कनेक्ट �
 #, php-format
 msgid "ERROR: Failed to download '%s' to '%s' via '%s'"
 msgstr "त्रुटि: '%s' को '%s' पर '%s' के माध्यम से डाउनलोड करने में विफल"
+
+#: includes/functions.php
+#, php-format
+msgid "ERROR: The reply of Device '%s' is too short to be a configuration"
+msgstr ""
 
 #: includes/functions.php router-devices.php
 msgid "Enabled"
@@ -1686,6 +1691,9 @@ msgstr "RouterConfigs"
 #: setup.php
 msgid "Routers"
 msgstr "राउटर्स"
+
+#~ msgid "The number of days to retain old backups."
+#~ msgstr "पुराने बैकअप को बनाए रखने के लिए दिनों की संख्या।"
 
 #~ msgid "Your Enable Password, if required."
 #~ msgstr "आपका Enable पासवर्ड, यदि आवश्यक हो।"
