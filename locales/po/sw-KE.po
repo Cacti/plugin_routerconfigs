@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Cacti\n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-17 05:53-0800\n"
+"POT-Creation-Date: 2026-12-29 21:48-0800\n"
 "PO-Revision-Date: 2026-11-24 19:00+0000\n"
 "Last-Translator: Thomas Vincent <balder.infuser.6n@icloud.com>\n"
 "Language-Team: Swahili\n"
@@ -600,8 +600,8 @@ msgid "Retention Period"
 msgstr "Kipindi cha Uhifadhi"
 
 #: includes/arrays.php
-msgid "The number of days to retain old backups."
-msgstr "Idadi ya siku za kuhifadhi nakala rudufu za zamani."
+msgid "The number of days to retain old backups. The newest backup of each device in the device list is always kept."
+msgstr ""
 
 #: includes/arrays.php
 msgid "Keep Inactive Device Backups"
@@ -981,6 +981,11 @@ msgstr "HITILAFU: Imeshindwa kuunganisha na Kifaa '%s' kwa kutumia aina ya muung
 #, php-format
 msgid "ERROR: Failed to download '%s' to '%s' via '%s'"
 msgstr "HITILAFU: Imeshindwa kupakua '%s' hadi '%s' kupitia '%s'"
+
+#: includes/functions.php
+#, php-format
+msgid "ERROR: The reply of Device '%s' is too short to be a configuration"
+msgstr ""
 
 #: includes/functions.php router-devices.php
 msgid "Enabled"
@@ -1685,6 +1690,9 @@ msgstr "RouterConfigs"
 #: setup.php
 msgid "Routers"
 msgstr "Ruta"
+
+#~ msgid "The number of days to retain old backups."
+#~ msgstr "Idadi ya siku za kuhifadhi nakala rudufu za zamani."
 
 #~ msgid "Your Enable Password, if required."
 #~ msgstr "Nenosiri lako la Kuwezesha, ikiwa linahitajika."
